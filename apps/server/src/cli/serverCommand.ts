@@ -50,9 +50,10 @@ const runServerCommand = Effect.fnUntraced(function* (
   // Before config resolution, which claims a port and creates directories. serverStartup.ts loads
   // the application later, while the login shell runs. Windows has no login shell to wait for, and
   // loading modules beside its registry PATH read can use up that read's timeout.
-  const [DatabaseMaintenance] = yield* Effect.promise(() =>
+  const [DatabaseMaintenance, ChatMerge] = yield* Effect.promise(() =>
     Promise.all([
       import("../persistence/DatabaseMaintenance.ts"),
+      import("../t3Import/ChatMerge.ts"),
       platform === "win32" ? import("../server.ts") : undefined,
     ]),
   );
@@ -67,9 +68,12 @@ const runServerCommand = Effect.fnUntraced(function* (
     });
   }
   const run = Effect.raceFirst(
-    DatabaseMaintenance.withReclaimOnExit(
+    ChatMerge.withMergeOnExit(
       config,
-      runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
+      DatabaseMaintenance.withReclaimOnExit(
+        config,
+        runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
+      ),
     ),
     awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
   );

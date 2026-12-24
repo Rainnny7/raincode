@@ -39,8 +39,8 @@ function replaceInFile(path, replacements) {
 
 // The official data folder as a path segment, so neither "app.t3.codes" nor "...t3" matches.
 const OFFICIAL_HOME = /(?<=[/"'`~ ])\.t3(?=[/"'`})])/g;
-// The worktree check in this file has to keep recognising the official app's worktrees.
-const KEEPS_OFFICIAL_HOME = "AgentSessionScanner.ts";
+// The worktree check and the move from the official app both look inside its folder.
+const KEEPS_OFFICIAL_HOME = new Set(["AgentSessionScanner.ts", "OfficialInstall.ts"]);
 
 /** Moves all app data to its own folder, here and on machines reached over SSH or WSL. */
 function separateHome() {
@@ -51,7 +51,7 @@ function separateHome() {
       withFileTypes: true,
     })) {
       if (!entry.isFile() || !/(?<!\.test)\.(?:ts|cjs|mjs)$/.test(entry.name)) continue;
-      if (entry.name === KEEPS_OFFICIAL_HOME) continue;
+      if (KEEPS_OFFICIAL_HOME.has(entry.name)) continue;
       const path = NodePath.join(entry.parentPath, entry.name);
       const text = NodeFS.readFileSync(path, "utf8");
       const separated = text.replace(OFFICIAL_HOME, () => {
@@ -241,6 +241,10 @@ function brandSource(repository) {
   // OpenAI knows this client by its official name.
   replaceInFile("apps/server/src/provider/CodexProvider.ts", [
     ['const CODEX_CLIENT_NAME = "T3 Code"', `const CODEX_CLIENT_NAME = "${KEEP_OFFICIAL_NAME}"`],
+  ]);
+  // The screen that moves an official install over has to call it by its name.
+  replaceInFile("apps/web/src/components/t3Import/officialApp.ts", [
+    [`"${OFFICIAL_NAME}"`, `"${KEEP_OFFICIAL_NAME}"`],
   ]);
   // Triage files its issues with the official project, which can't fix what only the fork has.
   replaceInFile("apps/server/src/triage/triagePrompt.ts", [

@@ -444,6 +444,13 @@ import {
   ResourceTelemetrySnapshot,
 } from "./resourceTelemetry.ts";
 import {
+  T3ImportError,
+  T3ImportInstall,
+  T3ImportSelection,
+  T3ImportStartResult,
+  T3ImportStatus,
+} from "./t3Import.ts";
+import {
   UsageLimitSourceError,
   ProviderConsumeResetCreditInput,
   ProviderConsumeResetCreditResult,
@@ -664,6 +671,9 @@ export const WS_METHODS = {
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetDatabaseStorage: "server.getDatabaseStorage",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
+  t3ImportInspect: "t3Import.inspect",
+  t3ImportStart: "t3Import.start",
+  t3ImportStatus: "t3Import.status",
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
   threadHandoffOptions: "threadHandoff.options",
@@ -1124,6 +1134,25 @@ const WsThreadHandoffAdoptRpc = Rpc.make(WS_METHODS.threadHandoffAdopt, {
 const WsServerReclaimDatabaseSpaceRpc = Rpc.make(WS_METHODS.serverReclaimDatabaseSpace, {
   payload: Schema.Struct({}),
   error: Schema.Union([DatabaseReclaimError, EnvironmentAuthorizationError]),
+});
+
+const WsT3ImportInspectRpc = Rpc.make(WS_METHODS.t3ImportInspect, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(T3ImportInstall),
+  error: Schema.Union([T3ImportError, EnvironmentAuthorizationError]),
+});
+
+const WsT3ImportStartRpc = Rpc.make(WS_METHODS.t3ImportStart, {
+  payload: T3ImportSelection,
+  success: T3ImportStartResult,
+  error: Schema.Union([T3ImportError, EnvironmentAuthorizationError]),
+});
+
+const WsT3ImportStatusRpc = Rpc.make(WS_METHODS.t3ImportStatus, {
+  payload: Schema.Struct({}),
+  success: T3ImportStatus,
+  stream: true,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
@@ -2844,6 +2873,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetDatabaseStorageRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
+  WsT3ImportInspectRpc,
+  WsT3ImportStartRpc,
+  WsT3ImportStatusRpc,
   WsServerUpdateSettingsRpc,
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
