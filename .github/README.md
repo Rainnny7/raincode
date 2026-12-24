@@ -9,7 +9,7 @@ Get the [latest release](https://github.com/Rainnny7/raincode/releases/latest) f
 - **Windows**: run the `.exe`. It is not code-signed, so Windows may warn about it on first run.
 - **Linux**: make the `.AppImage` executable, then run it.
 
-The app updates itself from this fork, and **Settings** switches it between stable and nightly. It uses the same threads and settings as the official app, so only one of the two can be open at a time.
+The app updates itself from this fork, and **Settings** switches it between stable and nightly. It runs beside the official app and shares nothing with it: threads, projects and settings live in `.raincode` in your user folder.
 
 ## What's different
 
@@ -78,5 +78,5 @@ For `nightly`, merge the nightly tag into `nightly`, then `stable` into `nightly
 
 - [`fork-sync.yml`](workflows/fork-sync.yml) runs [`fork/sync.mjs`](../fork/sync.mjs) every hour.
 - [`fork-release.yml`](workflows/fork-release.yml) checks, builds and publishes one branch.
-- [`fork/brand.mjs`](../fork/brand.mjs) applies the name, icons and update address during the build. The branches keep the official files, so branding never causes a conflict.
+- [`fork/brand.mjs`](../fork/brand.mjs) applies the name, icons, data folder and update address during the build. The branches keep the official files, so branding never causes a conflict.
 - [`fork/versions.mjs`](../fork/versions.mjs) numbers the builds. The first build on an official release keeps its version, and later ones look like `0.1.18-fork.1`.
