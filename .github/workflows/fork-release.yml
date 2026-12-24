@@ -146,8 +146,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The Windows app embeds the Linux server for WSL, and other machines download it, so Linux
-  # builds too. Its desktop package is not published.
+  # The Windows app also embeds this job's Linux server for WSL.
   linux:
     name: Linux
     needs: [prepare, bundle]
@@ -172,6 +171,7 @@ jobs:
       rust_target: x86_64-unknown-linux-gnu
       resource_key: linux-x64
       cli_archive: true
+      launch_check: true
 
   windows:
     name: Windows
@@ -219,10 +219,11 @@ jobs:
           sparse-checkout: fork
           ssh-key: ${{ secrets.FORK_DEPLOY_KEY }}
 
-      - name: Download Windows app
+      - name: Download apps
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: desktop-win-x64
+          pattern: desktop-*-x64
+          merge-multiple: true
           path: assets
 
       - name: Download server archives
@@ -242,6 +243,7 @@ jobs:
           # The build adds the arch because official releases merge two of these. Here there is one.
           feed=$([[ "$GITHUB_REF_NAME" == nightly ]] && echo nightly || echo latest)
           mv "$feed-win-x64.yml" "$feed.yml"
+          test -f "$feed-linux.yml"
           sha256sum t3-*.tar.gz t3-*.zip > SHA256SUMS
           # What the app reads to switch tracks, in the shape npm would answer.
           jq -n --arg version "$VERSION" --argjson migration "$DATABASE_MIGRATION" \
