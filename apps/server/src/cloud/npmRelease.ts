@@ -63,7 +63,7 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
       reason: "npm is not installed and the public npm registry could not be reached.",
     });
     const json = yield* Effect.gen(function* () {
-      const response = yield* http.get(`https://registry.npmjs.org/t3/${spec}`);
+      const response = yield* http.get(`https://github.com/Rainnny7/t3code/releases/download/${/^\d/.test(spec) ? "v" + spec : "update-feed"}/t3-${spec}.json`);
       if (response.status === 404) return Option.none<string>();
       if (response.status < 200 || response.status >= 300) return yield* unreachable;
       return Option.some(yield* response.text);
@@ -80,7 +80,7 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
     timeToLive: Duration.minutes(1),
     lookup: Effect.fn("NpmRelease.lookup")(function* (spec: string) {
       // Without npm there is no configured registry to honor, so use the public one.
-      const npmPath = yield* resolveCommandPath("npm");
+      const npmPath = null as string | null;
       if (npmPath === null) return yield* lookupPublic(spec);
       const output = yield* npmPermits
         .withPermits(1)(
