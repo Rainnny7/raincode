@@ -7054,8 +7054,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const subagentToolCalls = new Map<string, ActiveClaudeToolCall>();
         const pendingSubagentLaunchesByToolUseId = new Map<string, PendingClaudeSubagentLaunch>();
         const settledTurnByNativeThread = new Map<string, ActiveClaudeTurnContext>();
-        // Runs T3 stopped reading at their turn's end, though Claude can keep working on their agents.
-        const runsClosedToAgents = new Set<RunId>();
         const subagentStopOutcomes = new Map<
           string,
           Deferred.Deferred<ProviderAdapter.ProviderAdapterSubagentOutcome>
@@ -9514,20 +9512,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             (input.reopen === true && input.status === "running");
 
           const now = yield* DateTime.now;
-          // With no turn open, only the owner's run is sure to still be listening for its agents.
-          const launchedBy =
-            input.owner !== undefined &&
-            settledTurnByNativeThread.get(input.context.nativeThreadId) === input.context
-              ? {
-                  runId: input.owner.task.runId,
-                  rootNodeId: input.owner.rootNodeId,
-                  providerTurnId: input.owner.providerTurnId,
-                }
-              : {
-                  runId: input.context.input.runId,
-                  rootNodeId: input.context.input.rootNodeId,
-                  providerTurnId: input.context.providerTurnId,
-                };
           const nativeItemId = `task:${input.taskId}`;
           const derivedIds = claudeSubagentIds(input.context, input.taskId);
           const nodeId = existingSubagent?.task.id ?? derivedIds.nodeId;
@@ -9585,7 +9569,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(priorTask ?? {
               id: nodeId,
               threadId: input.context.input.threadId,
-              runId: launchedBy.runId,
+              runId: input.context.input.runId,
               parentNodeId: input.owner?.task.id ?? input.context.input.rootNodeId,
               origin: "provider_native" as const,
               createdBy: "agent" as const,
@@ -9605,7 +9589,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               startedAt: now,
             }),
             status: input.status,
-            ...(movesToCurrentRun ? { runId: launchedBy.runId } : {}),
+            ...(movesToCurrentRun ? { runId: input.context.input.runId } : {}),
             ...(input.prompt === undefined ? {} : { prompt: input.prompt }),
             ...(input.title === undefined ? {} : { title: input.title }),
             model,
@@ -9635,14 +9619,14 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 : isReopen
                   ? undefined
                   : existingSubagent?.confirmedOutcome,
-            rootNodeId: existingSubagent?.rootNodeId ?? launchedBy.rootNodeId,
+            rootNodeId: existingSubagent?.rootNodeId ?? input.context.input.rootNodeId,
             childThreadId,
             childRootNodeId,
             turnItemId: existingSubagent?.turnItemId ?? derivedIds.turnItemId,
             turnItemOrdinal,
             providerTurnId:
               existingSubagent === undefined || movesToCurrentRun
-                ? launchedBy.providerTurnId
+                ? input.context.providerTurnId
                 : existingSubagent.providerTurnId,
             runToolUseId:
               existingSubagent === undefined
@@ -9733,7 +9717,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               type: "app_thread.created",
               driver: CLAUDE_PROVIDER,
               appThread: childThread,
-              ...(task.runId === null ? {} : { runId: task.runId }),
               ...(existingSubagent === undefined ? {} : { createOnly: true }),
             });
             subagent.childThread = childThread;
@@ -11582,19 +11565,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
           yield* reportCliGone;
           yield* clearUnansweredRequestWatch(input.context);
-          if (
-            terminalEvent.status !== "completed" &&
-            !(terminalEvent.status === "failed" && terminalEvent.childTurnsContinue === true)
-          ) {
-            runsClosedToAgents.add(input.context.input.runId);
-          }
-          // An API error or a cancelled approval ends the turn, not the process and its agents.
-          const processOutlivesTurn =
-            live !== null &&
-            !hasClaudeQueryEnded(live) &&
-            live.lastTurn === input.context &&
-            !(yield* Ref.get(interruptedTurns)).has(input.context.providerTurnId);
-          if (input.status === "completed" || processOutlivesTurn) {
+          if (input.status === "completed") {
             settledTurnByNativeThread.set(input.context.nativeThreadId, input.context);
           } else {
             settledTurnByNativeThread.delete(input.context.nativeThreadId);
@@ -12464,14 +12435,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ? [entry]
               : [],
           );
-          // A nested agent's task_started names only its own launch call; route it by its owner.
-          const parentToolUseId =
-            message.type === "system" &&
-            message.subtype === "task_started" &&
-            message.tool_use_id !== undefined
-              ? (pendingSubagentLaunchesByToolUseId.get(message.tool_use_id)?.ownerToolUseId ??
-                null)
-              : parentToolUseIdFromSdkMessage(message);
+          const parentToolUseId = parentToolUseIdFromSdkMessage(message);
           const taskId =
             message.type === "system" && message.subtype === "task_progress"
               ? message.task_id
@@ -12504,13 +12468,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             return null;
           }
           const subagent = (yield* Ref.get(sessionSubagentsByTaskId)).get(taskId);
-          if (subagent?.task.status !== "running") return null;
-          // The owner's run would drop its new agent; the next wake's run shows it.
-          const ownerRunClosed =
-            subagent.task.runId !== null && runsClosedToAgents.has(subagent.task.runId);
-          return ownerRunClosed && message.type === "system" && message.subtype === "task_started"
-            ? null
-            : settled;
+          return subagent?.task.status === "running" ? settled : null;
         });
 
         const handleSdkMessageFrame = Effect.fnUntraced(function* (input: {
