@@ -12,8 +12,14 @@ const APP_ID = "com.rainnny.raincode";
 const LINUX_APP_ID = "com.rainnny.RainCode";
 const ROOT = NodePath.resolve(import.meta.dirname, "..");
 
-// Old official profile folders keep their real names, because the app looks them up on disk.
-const DISPLAY_NAME = /T3 Code(?! \((?:Alpha|Dev)\))/g;
+// These keep the official name: folders the app looks up on disk, T3's own GitHub app, and the
+// sentences that say what this is a fork of.
+const DISPLAY_NAME = /(?<!fork of )T3 Code(?! \((?:Alpha|Dev)\)| for GitHub)/g;
+// Text that says only "T3". Built code also has variables called T3, so each next word is listed.
+const SHORT_NAME =
+  /\bT3 (?=(?:could|desktop|environments?|home|operations|process|requests|[Ss]erver|system|threads?|tools?)\b)/g;
+// Stands in for the official name until the built text has been renamed.
+const KEEP_OFFICIAL_NAME = "@@OFFICIAL_NAME@@";
 
 const resolve = (path) => NodePath.join(ROOT, path);
 
@@ -103,6 +109,40 @@ function separateFromOfficialApp() {
   replaceInFile("apps/server/src/cli/update.ts", [['"/t3code.service"', '"/raincode.service"']]);
 }
 
+/**
+ * Renames the app in the web translations, where it also appears as "T3-Code" and "T3". Feedback
+ * really goes to the T3 team, and T3 Connect and T3 Chat are T3's own services, so those stay.
+ */
+function brandTranslations() {
+  const directory = "apps/web/src/i18n/translations";
+  const english = JSON.parse(NodeFS.readFileSync(resolve(`${directory}/en.json`), "utf8"));
+  const aboutFeedback = (key) => /T3 (?:team|feedback)/.test(JSON.stringify(english[key] ?? ""));
+  let count = 0;
+  const rename = (value) => {
+    if (Array.isArray(value)) return value.map(rename);
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, rename(entry)]));
+    }
+    if (typeof value !== "string") return value;
+    return value.replace(
+      /\bT3(?:([ -])Code(?! for GitHub)|(?![ -](?:Code|Connect|Chat|Tools)))/g,
+      (_, separator) => (count += 1) && `Rain${separator ?? " "}Code`,
+    );
+  };
+  for (const name of NodeFS.readdirSync(resolve(directory))) {
+    // English is the source text and never loads its catalog.
+    if (name === "en.json") continue;
+    const path = resolve(`${directory}/${name}`);
+    const messages = Object.entries(JSON.parse(NodeFS.readFileSync(path, "utf8")));
+    const branded = messages.map(([key, value]) => [
+      key,
+      aboutFeedback(key) ? value : rename(value),
+    ]);
+    NodeFS.writeFileSync(path, `${JSON.stringify(Object.fromEntries(branded), null, 2)}\n`);
+  }
+  if (count === 0) throw new Error(`No "${OFFICIAL_NAME}" text found in ${directory}.`);
+}
+
 function brandIcons() {
   for (const [channel, directory, prefix, webPrefix] of [
     ["stable", "assets/prod", "black", "t3-black"],
@@ -139,6 +179,7 @@ function brandSource(repository) {
   }
   brandIcons();
   separateFromOfficialApp();
+  brandTranslations();
 
   // A separate app id, package name and file name let this install beside the official app.
   replaceInFile("scripts/build-desktop-artifact.ts", [
@@ -187,6 +228,30 @@ function brandSource(repository) {
     ['const npmPath = yield* resolveCommandPath("npm");', "const npmPath = null as string | null;"],
   ]);
 
+  // Agents are told what they run in. Both files hold the text, because one strips it again.
+  replaceInFile("packages/provider-core/src/server/runtimeInstructions.ts", [
+    [
+      "you are running in T3 Code through the",
+      "you are running in Rain Code, an unofficial fork of T3 Code, through the",
+    ],
+  ]);
+  replaceInFile("packages/provider-core/src/server/orchestrationInstructions.ts", [
+    ["you are running in T3 Code", "you are running in Rain Code"],
+  ]);
+  // OpenAI knows this client by its official name.
+  replaceInFile("apps/server/src/provider/CodexProvider.ts", [
+    ['const CODEX_CLIENT_NAME = "T3 Code"', `const CODEX_CLIENT_NAME = "${KEEP_OFFICIAL_NAME}"`],
+  ]);
+  // Triage files its issues with the official project, which can't fix what only the fork has.
+  replaceInFile("apps/server/src/triage/triagePrompt.ts", [
+    [
+      "a well written GitHub issue when one is warranted.",
+      "a well written GitHub issue when one is warranted.\n\n" +
+        "This install is Rain Code, an unofficial fork of T3 Code. Never file an issue with\n" +
+        `the official project for something only the fork has: use https://github.com/${repository}.`,
+    ],
+  ]);
+
   NodeFS.copyFileSync(
     resolve("fork/brand/Wordmark.tsx.template"),
     resolve("apps/web/src/components/T3Wordmark.tsx"),
@@ -198,6 +263,10 @@ function brandSource(repository) {
   replaceInFile("apps/web/src/components/ui/standalone-page.tsx", [
     [">Code</span>", `>${FORK_NAME}</span>`],
   ]);
+  replaceInFile("apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx", [
+    [">T3</span>", `>${FORK_NAME}</span>`],
+  ]);
+  replaceInFile("apps/web/src/components/mcp/mcpApps.ts", [["T3%20Code", "Rain%20Code"]]);
 }
 
 /**
@@ -205,8 +274,9 @@ function brandSource(repository) {
  * renaming the source would lose them, while the built files already carry the finished hashes.
  */
 function brandBundle() {
-  for (const directory of ["apps/server/dist/client", "apps/desktop/dist-electron"]) {
+  for (const directory of ["apps/server/dist", "apps/desktop/dist-electron"]) {
     let count = 0;
+    let kept = 0;
     for (const entry of NodeFS.readdirSync(resolve(directory), {
       recursive: true,
       withFileTypes: true,
@@ -214,14 +284,23 @@ function brandBundle() {
       if (!entry.isFile() || !/\.(?:js|mjs|cjs|html|webmanifest)$/.test(entry.name)) continue;
       const path = NodePath.join(entry.parentPath, entry.name);
       const text = NodeFS.readFileSync(path, "utf8");
-      const branded = text.replace(DISPLAY_NAME, () => {
+      const rename = () => {
         count += 1;
         return FORK_NAME;
+      };
+      let branded = text.replace(DISPLAY_NAME, rename);
+      // In the server's own text, "T3 tools" and the like are what agents know as `t3_*`.
+      if (/[\\/]client[\\/]|dist-electron/.test(path)) {
+        branded = branded.replace(SHORT_NAME, () => `${rename()} `);
+      }
+      branded = branded.replaceAll(KEEP_OFFICIAL_NAME, () => {
+        kept += 1;
+        return OFFICIAL_NAME;
       });
       if (branded !== text) NodeFS.writeFileSync(path, branded);
     }
     if (count === 0) throw new Error(`No "${OFFICIAL_NAME}" text found in ${directory}.`);
-    console.log(`Renamed ${count} mentions in ${directory}.`);
+    console.log(`Renamed ${count} mentions in ${directory} and kept ${kept}.`);
   }
 }
 
