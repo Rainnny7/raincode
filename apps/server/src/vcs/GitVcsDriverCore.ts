@@ -11006,7 +11006,9 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               ),
             ),
           );
-          if (commitSha === early.commitSha && (yield* Effect.isSuccess(used))) return worktreePath;
+          if (commitSha === early.commitSha && (yield* Effect.isSuccess(used))) {
+            return { worktreePath, cloned: null };
+          }
         }
         const stockCheckout = executeGitWithStableDiagnostics(
           "GitVcsDriver.createWorktree",
