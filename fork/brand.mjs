@@ -9,6 +9,7 @@ import * as NodePath from "node:path";
 const OFFICIAL_NAME = "T3 Code";
 const FORK_NAME = "Rain Code";
 const APP_ID = "com.rainnny.raincode";
+const LINUX_APP_ID = "com.rainnny.RainCode";
 const ROOT = NodePath.resolve(import.meta.dirname, "..");
 
 // Old official profile folders keep their real names, because the app looks them up on disk.
@@ -28,6 +29,78 @@ function replaceInFile(path, replacements) {
     text = text.replaceAll(search, () => replacement);
   }
   NodeFS.writeFileSync(resolve(path), text);
+}
+
+// The official data folder as a path segment, so neither "app.t3.codes" nor "...t3" matches.
+const OFFICIAL_HOME = /(?<=[/"'`~ ])\.t3(?=[/"'`})])/g;
+// The worktree check in this file has to keep recognising the official app's worktrees.
+const KEEPS_OFFICIAL_HOME = "AgentSessionScanner.ts";
+
+/** Moves all app data to its own folder, here and on machines reached over SSH or WSL. */
+function separateHome() {
+  for (const directory of ["apps/desktop/src", "apps/server/src", "packages/ssh/src"]) {
+    let count = 0;
+    for (const entry of NodeFS.readdirSync(resolve(directory), {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (!entry.isFile() || !/(?<!\.test)\.(?:ts|cjs|mjs)$/.test(entry.name)) continue;
+      if (entry.name === KEEPS_OFFICIAL_HOME) continue;
+      const path = NodePath.join(entry.parentPath, entry.name);
+      const text = NodeFS.readFileSync(path, "utf8");
+      const separated = text.replace(OFFICIAL_HOME, () => {
+        count += 1;
+        return ".raincode";
+      });
+      if (separated !== text) NodeFS.writeFileSync(path, separated);
+    }
+    if (count === 0) throw new Error(`No official data folder found in ${directory}.`);
+  }
+}
+
+/** Shares nothing with an installed official app, so both can be open at the same time. */
+function separateFromOfficialApp() {
+  separateHome();
+  // The browser profile also holds the lock that allows one running copy. Without older profiles
+  // to look for, nothing is imported from the official app.
+  replaceInFile("apps/desktop/src/app/DesktopUserData.ts", [
+    [
+      '{ current: "t3code-v2", legacy: "T3 Code (Alpha)" }',
+      '{ current: "raincode", legacy: "raincode" }',
+    ],
+    ['"t3code", "Local State"', '"raincode", "Local State"'],
+  ]);
+  replaceInFile("apps/desktop/src/app/DesktopLegacyLocalStorage.ts", [
+    [
+      'const V1_PROFILE_NAMES = ["T3 Code (Alpha)", "t3code"];',
+      "const V1_PROFILE_NAMES: string[] = [];",
+    ],
+  ]);
+  // A new install would put its own `t3` command on PATH. Settings can still install it.
+  replaceInFile("apps/desktop/src/app/DesktopApp.ts", [
+    [
+      "const installCli = (yield* DesktopCliCommand.DesktopCliCommand).installOnFirstLaunch;",
+      "const installCli = Effect.void;",
+    ],
+  ]);
+  replaceInFile("apps/desktop/src/app/DesktopEarlyElectronStartup.ts", [
+    ['"com.t3tools.T3Code.desktop"', `"${LINUX_APP_ID}.desktop"`],
+  ]);
+  replaceInFile("scripts/build-desktop-artifact.ts", [
+    ['StartupWMClass: "com.t3tools.T3Code"', `StartupWMClass: "${LINUX_APP_ID}"`],
+  ]);
+  // The background service: systemd on Linux, a scheduled task on Windows.
+  replaceInFile("apps/server/src/cloud/bootService.ts", [
+    ['const BOOT_SERVICE_NAME = "t3code"', 'const BOOT_SERVICE_NAME = "raincode"'],
+    ['"com.t3tools.t3code.service"', `"${APP_ID}.service"`],
+    ['localAppData, "t3code"', 'localAppData, "raincode"'],
+    ["status t3code.service", "status raincode.service"],
+  ]);
+  replaceInFile("apps/server/src/serviceLauncher.ts", [
+    ['localAppData, "t3code"', 'localAppData, "raincode"'],
+    ["`t3code-${domain}-${userName}`", "`raincode-${domain}-${userName}`"],
+  ]);
+  replaceInFile("apps/server/src/cli/update.ts", [['"/t3code.service"', '"/raincode.service"']]);
 }
 
 function brandIcons() {
@@ -65,6 +138,7 @@ function brandSource(repository) {
     throw new Error("Pass the fork's repository as owner/name.");
   }
   brandIcons();
+  separateFromOfficialApp();
 
   // A separate app id, package name and file name let this install beside the official app.
   replaceInFile("scripts/build-desktop-artifact.ts", [
