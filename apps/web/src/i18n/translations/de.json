@@ -21408,6 +21408,8 @@
   "53950e7deed2d40e": "cli terminal shell pfad installieren kommandozeile",
   "91b2507cf21becbe": "Mobile App",
   "9fd00997254ee3c0": "telefon tablet iPhone iPad iOS Android App Store Google Play QR",
+  "81698875bb27afa3": "Von der offiziellen App umziehen",
+  "097a1d1d1e411e4d": "migrieren importieren übertragen kopieren vorhandene Installation Projekte Chats t3 code",
   "85f5f7c3376675f8": "Willkommensseite",
   "52cc0414cbdbfbcf": "onboarding einrichtung erster start erste schritte agenten import projekte",
   "c3bdc69d53bbc007": "Datenschutzerklärung",
@@ -22189,6 +22191,148 @@
     ". Installiere ",
     ["version"],
     " erneut über die Update-Schaltfläche."
+  ],
+  "ec8eb0e758088498": "Für die Chats ist nicht genug Speicherplatz frei. Gib welchen frei und versuche es erneut.",
+  "4f6df41e6fa5e8be": "Eine weitere Instanz dieser App verwendet die Datenbank. Schließe sie und versuche es erneut.",
+  "ca50390f2e5236c1": "Beim Umzug ist etwas schiefgelaufen. Versuche es erneut oder übernimm weniger auf einmal.",
+  "ef160481afd36ce6": "Deine Einrichtung umziehen",
+  "672aa9e238901539": "Einstellungen, Tastenkürzel und Designs",
+  "c846677d159d8635": "Gespeicherte Schlüssel",
+  "6cfed23a0f089ea2": "Schlüssel von Agenten und MCP-Servern",
+  "6efd7164160c6eb1": "Diese ziehen mit deinen Einstellungen um",
+  "d702420539f4aeaf": "Projekte auswählen",
+  "5476dfa2e383daf9": "Chats und Anhänge",
+  "e744a6b3a6d56235": "Sie kommen pausiert an, damit sie nicht in beiden Apps laufen",
+  "7f872a753fc051ed": [
+    "Dein ",
+    ["app"],
+    " ist neuer als diese App. Aktualisiere diese App und übernimm dann die Chats."
+  ],
+  "45bb5719aa6bb4cf": ["Aktualisiere ", ["app"], ", öffne es einmal und übernimm dann die Chats."],
+  "1df2ed31a608015e": "Diese ziehen mit ihren Projekten um",
+  "33cc328cd1970058": "Nichts Neues zu übernehmen",
+  "fae6406b0e956c61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Chat, bis zu ", ["size"]],
+        "other": [["count"], " Chats, bis zu ", ["size"]]
+      }
+    ]
+  ],
+  "dc78c0a14d29618c": "Ordner nicht gefunden",
+  "994985765c9d39a5": [
+    ["count", "plural", { "one": [["count"], " Chat"], "other": [["count"], " Chats"] }]
+  ],
+  "8036ec016c9518f8": "Kopierte Chats",
+  "f852082c10899d9a": [["copied"], " von ", ["total"]],
+  "2d31f165adfa3726": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " gespeicherter Schlüssel"],
+        "other": [["count"], " gespeicherte Schlüssel"]
+      }
+    ]
+  ],
+  "1d9f6668e264e5a2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " geplante Aufgabe, pausiert"],
+        "other": [["count"], " geplante Aufgaben, pausiert"]
+      }
+    ]
+  ],
+  "6c9be67afaa9033f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "In ",
+          ["count"],
+          " Chat lief in ",
+          ["app"],
+          " noch ein Agent. Starte den Umzug erneut, sobald er fertig ist."
+        ],
+        "other": [
+          "In ",
+          ["count"],
+          " Chats liefen in ",
+          ["app"],
+          " noch Agenten. Starte den Umzug erneut, sobald sie fertig sind."
+        ]
+      }
+    ]
+  ],
+  "4482b9d39a45efd2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " geplante Aufgabe blieb zurück, weil ihr Projekt oder Chat zurückblieb."
+        ],
+        "other": [
+          ["count"],
+          " geplante Aufgaben blieben zurück, weil ihr Projekt oder Chat zurückblieb."
+        ]
+      }
+    ]
+  ],
+  "d1cb7f78bde04ea2": [{ "i": 1, "v": "v" }, " wird gesucht…"],
+  "71b74716395b77b7": "Willkommen bei T3 Code.",
+  "669e5c427cd2ec56": "Übernimm deine Einrichtung.",
+  "1c940601b1fffe0a": [{ "i": 1, "v": "v" }, " auf diesem Computer gefunden."],
+  "ec8b50303bdcb643": [
+    "Wähle aus, was du übernehmen möchtest. ",
+    { "i": 1, "v": "v" },
+    " behält seine eigene Kopie, und alles, was schon hier ist, bleibt unverändert."
+  ],
+  "6f55f724405f3196": "Welche Chats",
+  "cb699ffb70b4061d": "Alle",
+  "444aea37dfb3d830": "90 Tage",
+  "ae0c51d5246138f4": "30 Tage",
+  "b7e971e7a863f821": "T3 Code startet neu, sobald die Chats kopiert sind. Hier laufende Agenten werden dann beendet.",
+  "048f0f412f8605ec": "T3 Code wird beendet, sobald die Chats kopiert sind. Starte es erneut, um den Umzug abzuschließen.",
+  "5fc35138b0ff1aea": "Neu beginnen",
+  "3a4ee1bd59e2c9ce": "Übernehmen",
+  "6c3ebcc6161c4171": "Fast geschafft.",
+  "2d0ec388002e8ff2": "Starte T3 Code erneut, um den Umzug abzuschließen.",
+  "b35379ad383d25c5": "Deine Chats werden hinzugefügt, während T3 Code beendet ist. Das kann ein paar Minuten dauern. Warte, bis der Server beendet ist, und starte ihn dann erneut.",
+  "1537892bb859e648": "Umzug läuft.",
+  "72be06fcdc54bc92": "Zuerst Einstellungen und Projekte.",
+  "f5d75556100fc79a": "Deine Chats werden kopiert.",
+  "d83b2b97258448e4": "Deine Chats werden hinzugefügt.",
+  "85ed496a91d65487": "T3 Code startet neu. Das dauert meist etwa eine Minute, bei vielen Chats länger.",
+  "8a7061b02d96de0e": "T3 Code startet von selbst neu, wenn das erledigt ist.",
+  "186e70e4ae9f2789": "Alles übernommen.",
+  "1cdc4f2f76d7abd1": "Nichts Neues zu übernehmen.",
+  "6446205572d12390": "Es ist schon alles hier.",
+  "436d190b187c2bf0": "Deine Kontoanmeldung, gekoppelte Handys und verbundene Computer ziehen nicht mit um. Richte sie bei Bedarf neu ein.",
+  "a76f79064d3d7b36": [
+    "Behalte den Datenordner von ",
+    { "i": 1, "v": "v" },
+    ": Übernommene Chats verwenden weiterhin die Worktrees darin."
+  ],
+  "6fbfd0925ae0f78f": "Mehr übernehmen",
+  "cccc91eb87ab516e": "Weiter",
+  "7bd02b7ce61ad06f": "Fertig",
+  "c8546b3299221d0a": "Der Umzug konnte nicht abgeschlossen werden.",
+  "bc06a0d7794c772f": ["In ", { "i": 1, "v": "v" }, " hat sich nichts geändert."],
+  "025538a612b475ea": "Überspringen",
+  "b3b493d848619186": [{ "i": 1, "v": "v" }, " wurde nicht gefunden."],
+  "329a33886f990739": "Die App muss auf diesem Computer für denselben Benutzer installiert und mindestens einmal geöffnet worden sein.",
+  "ca2307a466eea7f2": ["Von ", ["app"], " umziehen"],
+  "fc50d81844c4f43a": [
+    "Übernimm Einstellungen, Projekte und Chats aus ",
+    ["app"],
+    " auf diesem Computer. Du kannst das jederzeit wiederholen, um neuere Chats nachzuholen."
   ],
   "9e415f0ae5ad30e1": "Anbieter-Update unterbrochen",
   "aed147971ae54e39": "Kopieren fehlgeschlagen",

@@ -21216,6 +21216,8 @@
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
   "91b2507cf21becbe": "Mobilapp",
   "9fd00997254ee3c0": "telefon surfplatta iPhone iPad iOS Android App Store Google Play QR",
+  "81698875bb27afa3": "Flytta från den officiella appen",
+  "097a1d1d1e411e4d": "migrera importera överföra kopiera befintlig installation projekt chattar t3 code",
   "85f5f7c3376675f8": "Välkomstsida",
   "52cc0414cbdbfbcf": "introduktion konfiguration första start kom igång agenter importera projekt",
   "c3bdc69d53bbc007": "Integritetspolicy",
@@ -21977,6 +21979,143 @@
     ". Installera ",
     ["version"],
     " igen med uppdateringsknappen."
+  ],
+  "ec8eb0e758088498": "Det finns inte tillräckligt med ledigt diskutrymme för chattarna. Frigör utrymme och försök igen.",
+  "4f6df41e6fa5e8be": "En annan kopia av appen använder databasen. Stäng den och försök igen.",
+  "ca50390f2e5236c1": "Något gick fel under flytten. Försök igen eller flytta mindre åt gången.",
+  "ef160481afd36ce6": "Flytta din konfiguration",
+  "672aa9e238901539": "Inställningar, kortkommandon och teman",
+  "c846677d159d8635": "Sparade nycklar",
+  "6cfed23a0f089ea2": "Nycklar för agenter och MCP-servrar",
+  "6efd7164160c6eb1": "De flyttas med dina inställningar",
+  "d702420539f4aeaf": "Välj projekt",
+  "5476dfa2e383daf9": "Chattar och bilagor",
+  "e744a6b3a6d56235": "De kommer pausade så att de inte körs i båda apparna",
+  "7f872a753fc051ed": [
+    "Ditt ",
+    ["app"],
+    " är nyare än den här appen. Uppdatera den här appen och flytta sedan chattarna."
+  ],
+  "45bb5719aa6bb4cf": ["Uppdatera ", ["app"], ", öppna det en gång och flytta sedan chattarna."],
+  "1df2ed31a608015e": "De flyttas med sina projekt",
+  "33cc328cd1970058": "Inget nytt att flytta",
+  "fae6406b0e956c61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " chatt, upp till ", ["size"]],
+        "other": [["count"], " chattar, upp till ", ["size"]]
+      }
+    ]
+  ],
+  "dc78c0a14d29618c": "Mappen hittades inte",
+  "994985765c9d39a5": [
+    ["count", "plural", { "one": [["count"], " chatt"], "other": [["count"], " chattar"] }]
+  ],
+  "8036ec016c9518f8": "Kopierade chattar",
+  "f852082c10899d9a": [["copied"], " av ", ["total"]],
+  "2d31f165adfa3726": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " sparad nyckel"], "other": [["count"], " sparade nycklar"] }
+    ]
+  ],
+  "1d9f6668e264e5a2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " schemalagd uppgift, pausad"],
+        "other": [["count"], " schemalagda uppgifter, pausade"]
+      }
+    ]
+  ],
+  "6c9be67afaa9033f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " chatt hade fortfarande en agent igång i ",
+          ["app"],
+          ". Flytta igen när den har stannat."
+        ],
+        "other": [
+          ["count"],
+          " chattar hade fortfarande agenter igång i ",
+          ["app"],
+          ". Flytta igen när de har stannat."
+        ]
+      }
+    ]
+  ],
+  "4482b9d39a45efd2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " schemalagd uppgift blev kvar eftersom dess projekt eller chatt blev kvar."
+        ],
+        "other": [
+          ["count"],
+          " schemalagda uppgifter blev kvar eftersom deras projekt eller chatt blev kvar."
+        ]
+      }
+    ]
+  ],
+  "d1cb7f78bde04ea2": ["Letar efter ", { "i": 1, "v": "v" }, "…"],
+  "71b74716395b77b7": "Välkommen till T3 Code.",
+  "669e5c427cd2ec56": "Flytta din konfiguration.",
+  "1c940601b1fffe0a": [{ "i": 1, "v": "v" }, " hittades på den här datorn."],
+  "ec8b50303bdcb643": [
+    "Välj vad du vill ta med. ",
+    { "i": 1, "v": "v" },
+    " behåller sin egen kopia, och det som redan finns här ändras inte."
+  ],
+  "6f55f724405f3196": "Vilka chattar",
+  "cb699ffb70b4061d": "Alla",
+  "444aea37dfb3d830": "90 dagar",
+  "ae0c51d5246138f4": "30 dagar",
+  "b7e971e7a863f821": "T3 Code startar om när chattarna har kopierats. Agenter som körs här stoppas då.",
+  "048f0f412f8605ec": "T3 Code stoppas när chattarna har kopierats. Starta det igen för att slutföra.",
+  "5fc35138b0ff1aea": "Börja från början",
+  "3a4ee1bd59e2c9ce": "Flytta över",
+  "6c3ebcc6161c4171": "Nästan klart.",
+  "2d0ec388002e8ff2": "Starta T3 Code igen för att slutföra.",
+  "b35379ad383d25c5": "Dina chattar läggs till medan T3 Code är stoppat. Det kan ta några minuter. Vänta tills servern har avslutats och starta den sedan igen.",
+  "1537892bb859e648": "Flyttar över.",
+  "72be06fcdc54bc92": "Först inställningar och projekt.",
+  "f5d75556100fc79a": "Kopierar dina chattar.",
+  "d83b2b97258448e4": "Lägger till dina chattar.",
+  "85ed496a91d65487": "T3 Code startar om. Det tar oftast ungefär en minut, längre med många chattar.",
+  "8a7061b02d96de0e": "T3 Code startar om av sig självt när detta är klart.",
+  "186e70e4ae9f2789": "Allt är flyttat.",
+  "1cdc4f2f76d7abd1": "Inget nytt att flytta.",
+  "6446205572d12390": "Du har redan allt.",
+  "436d190b187c2bf0": "Din kontoinloggning, parkopplade telefoner och anslutna datorer flyttas inte. Ställ in dem igen när du behöver dem.",
+  "a76f79064d3d7b36": [
+    "Behåll datamappen för ",
+    { "i": 1, "v": "v" },
+    ": flyttade chattar använder fortfarande worktrees i den."
+  ],
+  "6fbfd0925ae0f78f": "Flytta mer",
+  "cccc91eb87ab516e": "Fortsätt",
+  "7bd02b7ce61ad06f": "Klar",
+  "c8546b3299221d0a": "Det gick inte att slutföra flytten.",
+  "bc06a0d7794c772f": ["Inget i ", { "i": 1, "v": "v" }, " har ändrats."],
+  "025538a612b475ea": "Hoppa över",
+  "b3b493d848619186": [{ "i": 1, "v": "v" }, " hittades inte."],
+  "329a33886f990739": "Appen måste vara installerad på den här datorn för samma användare och ha öppnats minst en gång.",
+  "ca2307a466eea7f2": ["Flytta från ", ["app"]],
+  "fc50d81844c4f43a": [
+    "Ta med inställningar, projekt och chattar från ",
+    ["app"],
+    " på den här datorn. Kör det igen när du vill för att hämta nyare chattar."
   ],
   "9e415f0ae5ad30e1": "Leverantörsuppdateringen avbröts",
   "aed147971ae54e39": "Kunde inte kopiera",

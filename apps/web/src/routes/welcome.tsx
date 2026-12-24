@@ -7,6 +7,8 @@ import * as Option from "effect/Option";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { DesktopSignInStep } from "../components/onboarding/DesktopSignInStep";
 import { WelcomePage } from "../components/onboarding/WelcomePage";
+import { T3ImportPage } from "../components/t3Import/T3ImportPage";
+import { T3ImportStep } from "../components/t3Import/T3ImportStep";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
   useEnvironmentCatalogReady,
@@ -37,9 +39,10 @@ function WelcomeRouteView() {
   const { setup: setupInstanceId } = Route.useSearch();
   const reviewProjects = hash.startsWith("projects:");
   const resumeAgents = hash.startsWith("agents:");
-  // Sign-in and project import shortcuts carry the computer they were opened for.
+  const moveOver = hash.startsWith("move:");
+  // Sign-in, project import and move shortcuts carry the computer they were opened for.
   const resumeEnvironmentId =
-    resumeAgents || reviewProjects
+    resumeAgents || reviewProjects || moveOver
       ? Option.getOrUndefined(decodeEnvironmentId(hash.slice(hash.indexOf(":") + 1)))
       : undefined;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -54,7 +57,7 @@ function WelcomeRouteView() {
   // An import shortcut must never silently switch to a different computer.
   const environmentId =
     (resumeKnown ? resumeEnvironmentId : undefined) ??
-    (reviewProjects ? null : primaryEnvironmentId);
+    (reviewProjects || moveOver ? null : primaryEnvironmentId);
   // A Set up asked for one computer never starts on another.
   const setupForEnvironment = resumeAgents && !resumeKnown ? undefined : setupInstanceId;
   // The root can remount this pending outlet after navigation; do not reopen setup.
@@ -63,30 +66,43 @@ function WelcomeRouteView() {
   const openNewThread = useNewThreadHandler();
   if (waitingForCatalog) return null;
   if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
-  return (
-    // Plain first-run setup only: a shortcut into one part of setup goes straight there.
-    <DesktopSignInStep enabled={!reviewProjects && !resumeAgents && setupInstanceId === undefined}>
-      <WelcomePage
+  if (moveOver) {
+    return (
+      <T3ImportPage
         key={environmentId}
         environmentId={environmentId}
-        reviewProjects={reviewProjects}
-        setupInstanceId={setupForEnvironment}
-        onCancel={
-          reviewProjects
-            ? () => void navigate({ to: "/settings/projects", replace: true })
-            : undefined
-        }
-        onDone={async (projectRef) => {
-          setDismissed(true);
-          if (projectRef !== undefined) {
-            await openNewThread(projectRef, { replace: true }).catch(() =>
-              navigate({ to: "/", replace: true }),
-            );
-            return;
-          }
-          await navigate({ to: "/", replace: true });
-        }}
+        firstStart={false}
+        onClose={() => void navigate({ to: "/settings/general", replace: true })}
       />
-    </DesktopSignInStep>
+    );
+  }
+  // Plain first-run setup only: a shortcut into one part of setup goes straight there.
+  const firstRun = !reviewProjects && !resumeAgents && setupInstanceId === undefined;
+  return (
+    <T3ImportStep key={environmentId} enabled={firstRun} environmentId={environmentId}>
+      <DesktopSignInStep enabled={firstRun}>
+        <WelcomePage
+          key={environmentId}
+          environmentId={environmentId}
+          reviewProjects={reviewProjects}
+          setupInstanceId={setupForEnvironment}
+          onCancel={
+            reviewProjects
+              ? () => void navigate({ to: "/settings/projects", replace: true })
+              : undefined
+          }
+          onDone={async (projectRef) => {
+            setDismissed(true);
+            if (projectRef !== undefined) {
+              await openNewThread(projectRef, { replace: true }).catch(() =>
+                navigate({ to: "/", replace: true }),
+              );
+              return;
+            }
+            await navigate({ to: "/", replace: true });
+          }}
+        />
+      </DesktopSignInStep>
+    </T3ImportStep>
   );
 }

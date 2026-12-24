@@ -42,8 +42,12 @@ const runServerCommand = Effect.fnUntraced(function* (
   },
 ) {
   // Before config resolution, which claims a port and creates directories.
-  const [{ runServer }, DatabaseMaintenance] = yield* Effect.promise(() =>
-    Promise.all([import("../server.ts"), import("../persistence/DatabaseMaintenance.ts")]),
+  const [{ runServer }, DatabaseMaintenance, ChatMerge] = yield* Effect.promise(() =>
+    Promise.all([
+      import("../server.ts"),
+      import("../persistence/DatabaseMaintenance.ts"),
+      import("../t3Import/ChatMerge.ts"),
+    ]),
   );
   const logLevel = yield* GlobalFlag.LogLevel;
   const selectAutomaticPort = yield* AutomaticPort.make.pipe(Effect.provide(ProcessRunner.layer));
@@ -56,9 +60,12 @@ const runServerCommand = Effect.fnUntraced(function* (
     });
   }
   const run = Effect.raceFirst(
-    DatabaseMaintenance.withReclaimOnExit(
+    ChatMerge.withMergeOnExit(
       config,
-      runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
+      DatabaseMaintenance.withReclaimOnExit(
+        config,
+        runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
+      ),
     ),
     awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
   );

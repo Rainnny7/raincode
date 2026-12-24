@@ -21354,6 +21354,8 @@
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
   "91b2507cf21becbe": "App móvel",
   "9fd00997254ee3c0": "celular tablet iPhone iPad iOS Android App Store Google Play QR",
+  "81698875bb27afa3": "Trazer do app oficial",
+  "097a1d1d1e411e4d": "migrar importar transferir copiar instalação existente projetos conversas t3 code",
   "85f5f7c3376675f8": "Página de boas-vindas",
   "52cc0414cbdbfbcf": "integração configuração primeira execução primeiros passos agentes importar projetos",
   "c3bdc69d53bbc007": "Política de privacidade",
@@ -22121,6 +22123,137 @@
     ". Instale a ",
     ["version"],
     " novamente pelo botão de atualização."
+  ],
+  "ec8eb0e758088498": "Não há espaço livre em disco suficiente para as conversas. Libere espaço e tente novamente.",
+  "4f6df41e6fa5e8be": "Outra cópia deste app está usando o banco de dados. Feche-a e tente novamente.",
+  "ca50390f2e5236c1": "Algo deu errado durante a transferência. Tente novamente ou traga menos itens de uma vez.",
+  "ef160481afd36ce6": "Trazer sua configuração",
+  "672aa9e238901539": "Configurações, atalhos e temas",
+  "c846677d159d8635": "Chaves salvas",
+  "6cfed23a0f089ea2": "Chaves de agentes e servidores MCP",
+  "6efd7164160c6eb1": "Vêm junto com suas configurações",
+  "d702420539f4aeaf": "Escolher projetos",
+  "5476dfa2e383daf9": "Conversas e anexos",
+  "e744a6b3a6d56235": "Chegam pausadas para não rodarem nos dois apps",
+  "7f872a753fc051ed": [
+    "Seu ",
+    ["app"],
+    " é mais recente que este app. Atualize este app e depois traga as conversas."
+  ],
+  "45bb5719aa6bb4cf": ["Atualize o ", ["app"], ", abra-o uma vez e depois traga as conversas."],
+  "1df2ed31a608015e": "Vêm junto com seus projetos",
+  "33cc328cd1970058": "Nada novo para trazer",
+  "fae6406b0e956c61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversa, até ", ["size"]],
+        "other": [["count"], " conversas, até ", ["size"]]
+      }
+    ]
+  ],
+  "dc78c0a14d29618c": "Pasta não encontrada",
+  "994985765c9d39a5": [
+    ["count", "plural", { "one": [["count"], " conversa"], "other": [["count"], " conversas"] }]
+  ],
+  "8036ec016c9518f8": "Conversas copiadas",
+  "f852082c10899d9a": [["copied"], " de ", ["total"]],
+  "2d31f165adfa3726": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " chave salva"], "other": [["count"], " chaves salvas"] }
+    ]
+  ],
+  "1d9f6668e264e5a2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarefa agendada, pausada"],
+        "other": [["count"], " tarefas agendadas, pausadas"]
+      }
+    ]
+  ],
+  "6c9be67afaa9033f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " conversa ainda tinha um agente em execução no ",
+          ["app"],
+          ". Transfira novamente quando ele parar."
+        ],
+        "other": [
+          ["count"],
+          " conversas ainda tinham agentes em execução no ",
+          ["app"],
+          ". Transfira novamente quando eles pararem."
+        ]
+      }
+    ]
+  ],
+  "4482b9d39a45efd2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarefa agendada ficou porque seu projeto ou conversa ficou."],
+        "other": [["count"], " tarefas agendadas ficaram porque seu projeto ou conversa ficou."]
+      }
+    ]
+  ],
+  "d1cb7f78bde04ea2": ["Procurando o ", { "i": 1, "v": "v" }, "…"],
+  "71b74716395b77b7": "Boas-vindas ao T3 Code.",
+  "669e5c427cd2ec56": "Traga sua configuração.",
+  "1c940601b1fffe0a": [{ "i": 1, "v": "v" }, " encontrado neste computador."],
+  "ec8b50303bdcb643": [
+    "Escolha o que trazer. O ",
+    { "i": 1, "v": "v" },
+    " mantém a própria cópia, e o que já está aqui não muda."
+  ],
+  "6f55f724405f3196": "Quais conversas",
+  "cb699ffb70b4061d": "Todas",
+  "444aea37dfb3d830": "90 dias",
+  "ae0c51d5246138f4": "30 dias",
+  "b7e971e7a863f821": "O T3 Code reinicia assim que as conversas forem copiadas. Os agentes em execução aqui param nesse momento.",
+  "048f0f412f8605ec": "O T3 Code para assim que as conversas forem copiadas. Inicie-o novamente para concluir.",
+  "5fc35138b0ff1aea": "Começar do zero",
+  "3a4ee1bd59e2c9ce": "Transferir",
+  "6c3ebcc6161c4171": "Quase pronto.",
+  "2d0ec388002e8ff2": "Inicie o T3 Code novamente para concluir.",
+  "b35379ad383d25c5": "Suas conversas são adicionadas enquanto o T3 Code está parado. Isso pode levar alguns minutos. Espere o servidor encerrar e inicie-o novamente.",
+  "1537892bb859e648": "Transferindo.",
+  "72be06fcdc54bc92": "Primeiro, configurações e projetos.",
+  "f5d75556100fc79a": "Copiando suas conversas.",
+  "d83b2b97258448e4": "Adicionando suas conversas.",
+  "85ed496a91d65487": "O T3 Code está reiniciando. Costuma levar cerca de um minuto, ou mais com muitas conversas.",
+  "8a7061b02d96de0e": "O T3 Code reinicia sozinho quando isto terminar.",
+  "186e70e4ae9f2789": "Tudo transferido.",
+  "1cdc4f2f76d7abd1": "Nada novo para trazer.",
+  "6446205572d12390": "Você já tem tudo.",
+  "436d190b187c2bf0": "O login da sua conta, os celulares pareados e os computadores conectados não são transferidos. Configure-os de novo quando precisar.",
+  "a76f79064d3d7b36": [
+    "Mantenha a pasta de dados do ",
+    { "i": 1, "v": "v" },
+    ": as conversas transferidas ainda usam os worktrees dentro dela."
+  ],
+  "6fbfd0925ae0f78f": "Trazer mais",
+  "cccc91eb87ab516e": "Continuar",
+  "7bd02b7ce61ad06f": "Concluir",
+  "c8546b3299221d0a": "Não foi possível concluir a transferência.",
+  "bc06a0d7794c772f": ["Nada mudou no ", { "i": 1, "v": "v" }, "."],
+  "025538a612b475ea": "Pular",
+  "b3b493d848619186": [{ "i": 1, "v": "v" }, " não encontrado."],
+  "329a33886f990739": "Ele precisa estar instalado neste computador, para o mesmo usuário, e ter sido aberto pelo menos uma vez.",
+  "ca2307a466eea7f2": ["Trazer do ", ["app"]],
+  "fc50d81844c4f43a": [
+    "Traga suas configurações, projetos e conversas do ",
+    ["app"],
+    " neste computador. Repita quando quiser para trazer conversas mais recentes."
   ],
   "9e415f0ae5ad30e1": "Atualização do provedor interrompida",
   "aed147971ae54e39": "Falha ao copiar",

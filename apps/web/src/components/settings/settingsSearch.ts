@@ -1153,6 +1153,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
   },
   {
+    id: "t3-import",
+    title: msg("Move from the official app"),
+    to: "/settings/general",
+    primaryEnvironmentOnly: true,
+    searchTerms: [msg("migrate import transfer copy existing install projects chats t3 code")],
+  },
+  {
     id: "welcome-page",
     title: msg("Welcome page"),
     to: "/settings/about",

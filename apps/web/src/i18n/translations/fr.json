@@ -21446,6 +21446,8 @@
   "53950e7deed2d40e": "cli terminal shell chemin installer ligne de commande",
   "91b2507cf21becbe": "App mobile",
   "9fd00997254ee3c0": "téléphone tablette iPhone iPad iOS Android App Store Google Play QR",
+  "81698875bb27afa3": "Importer depuis l’app officielle",
+  "097a1d1d1e411e4d": "migrer importer transférer copier installation existante projets discussions t3 code",
   "85f5f7c3376675f8": "Page d’accueil",
   "52cc0414cbdbfbcf": "prise en main configuration premier lancement démarrer agents importer projets",
   "c3bdc69d53bbc007": "Politique de confidentialité",
@@ -22212,6 +22214,147 @@
     ". Installez à nouveau ",
     ["version"],
     " depuis le bouton de mise à jour."
+  ],
+  "ec8eb0e758088498": "Il n’y a pas assez d’espace disque libre pour les discussions. Libérez-en, puis réessayez.",
+  "4f6df41e6fa5e8be": "Une autre instance de cette app utilise la base de données. Fermez-la, puis réessayez.",
+  "ca50390f2e5236c1": "Une erreur est survenue pendant le transfert. Réessayez, ou transférez moins d’éléments à la fois.",
+  "ef160481afd36ce6": "Transférer votre configuration",
+  "672aa9e238901539": "Paramètres, raccourcis et thèmes",
+  "c846677d159d8635": "Clés enregistrées",
+  "6cfed23a0f089ea2": "Clés des agents et des serveurs MCP",
+  "6efd7164160c6eb1": "Elles suivent vos paramètres",
+  "d702420539f4aeaf": "Choisir les projets",
+  "5476dfa2e383daf9": "Discussions et pièces jointes",
+  "e744a6b3a6d56235": "Elles arrivent en pause pour ne pas s’exécuter dans les deux apps",
+  "7f872a753fc051ed": [
+    "Votre ",
+    ["app"],
+    " est plus récent que cette app. Mettez cette app à jour, puis transférez les discussions."
+  ],
+  "45bb5719aa6bb4cf": [
+    "Mettez ",
+    ["app"],
+    " à jour, ouvrez-le une fois, puis transférez les discussions."
+  ],
+  "1df2ed31a608015e": "Elles suivent leurs projets",
+  "33cc328cd1970058": "Rien de nouveau à transférer",
+  "fae6406b0e956c61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " discussion, jusqu’à ", ["size"]],
+        "other": [["count"], " discussions, jusqu’à ", ["size"]]
+      }
+    ]
+  ],
+  "dc78c0a14d29618c": "Dossier introuvable",
+  "994985765c9d39a5": [
+    ["count", "plural", { "one": [["count"], " discussion"], "other": [["count"], " discussions"] }]
+  ],
+  "8036ec016c9518f8": "Discussions copiées",
+  "f852082c10899d9a": [["copied"], " sur ", ["total"]],
+  "2d31f165adfa3726": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " clé enregistrée"], "other": [["count"], " clés enregistrées"] }
+    ]
+  ],
+  "1d9f6668e264e5a2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tâche planifiée, en pause"],
+        "other": [["count"], " tâches planifiées, en pause"]
+      }
+    ]
+  ],
+  "6c9be67afaa9033f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " discussion avait encore un agent actif dans ",
+          ["app"],
+          ". Relancez le transfert une fois l’agent arrêté."
+        ],
+        "other": [
+          ["count"],
+          " discussions avaient encore des agents actifs dans ",
+          ["app"],
+          ". Relancez le transfert une fois les agents arrêtés."
+        ]
+      }
+    ]
+  ],
+  "4482b9d39a45efd2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " tâche planifiée est restée, car son projet ou sa discussion n’a pas été transféré."
+        ],
+        "other": [
+          ["count"],
+          " tâches planifiées sont restées, car leur projet ou leur discussion n’a pas été transféré."
+        ]
+      }
+    ]
+  ],
+  "d1cb7f78bde04ea2": ["Recherche de ", { "i": 1, "v": "v" }, "…"],
+  "71b74716395b77b7": "Bienvenue dans T3 Code.",
+  "669e5c427cd2ec56": "Transférez votre configuration.",
+  "1c940601b1fffe0a": [{ "i": 1, "v": "v" }, " trouvé sur cet ordinateur."],
+  "ec8b50303bdcb643": [
+    "Choisissez ce que vous voulez transférer. ",
+    { "i": 1, "v": "v" },
+    " garde sa propre copie, et ce qui est déjà ici ne change pas."
+  ],
+  "6f55f724405f3196": "Quelles discussions",
+  "cb699ffb70b4061d": "Toutes",
+  "444aea37dfb3d830": "90 jours",
+  "ae0c51d5246138f4": "30 jours",
+  "b7e971e7a863f821": "T3 Code redémarre une fois les discussions copiées. Les agents actifs ici s’arrêtent alors.",
+  "048f0f412f8605ec": "T3 Code s’arrête une fois les discussions copiées. Relancez-le pour terminer.",
+  "5fc35138b0ff1aea": "Repartir de zéro",
+  "3a4ee1bd59e2c9ce": "Transférer",
+  "6c3ebcc6161c4171": "Presque terminé.",
+  "2d0ec388002e8ff2": "Relancez T3 Code pour terminer.",
+  "b35379ad383d25c5": "Vos discussions sont ajoutées pendant que T3 Code est arrêté. Cela peut prendre quelques minutes. Attendez l’arrêt du serveur, puis relancez-le.",
+  "1537892bb859e648": "Transfert en cours.",
+  "72be06fcdc54bc92": "D’abord les paramètres et les projets.",
+  "f5d75556100fc79a": "Copie de vos discussions.",
+  "d83b2b97258448e4": "Ajout de vos discussions.",
+  "85ed496a91d65487": "T3 Code redémarre. Cela prend en général une minute environ, plus s’il y a beaucoup de discussions.",
+  "8a7061b02d96de0e": "T3 Code redémarre tout seul une fois terminé.",
+  "186e70e4ae9f2789": "Transfert terminé.",
+  "1cdc4f2f76d7abd1": "Rien de nouveau à transférer.",
+  "6446205572d12390": "Vous avez déjà tout.",
+  "436d190b187c2bf0": "La connexion à votre compte, les téléphones associés et les ordinateurs connectés ne sont pas transférés. Reconfigurez-les au besoin.",
+  "a76f79064d3d7b36": [
+    "Gardez le dossier de données de ",
+    { "i": 1, "v": "v" },
+    " : les discussions transférées utilisent encore les worktrees qu’il contient."
+  ],
+  "6fbfd0925ae0f78f": "Transférer plus",
+  "cccc91eb87ab516e": "Continuer",
+  "7bd02b7ce61ad06f": "Terminer",
+  "c8546b3299221d0a": "Impossible de terminer le transfert.",
+  "bc06a0d7794c772f": ["Rien n’a changé dans ", { "i": 1, "v": "v" }, "."],
+  "025538a612b475ea": "Ignorer",
+  "b3b493d848619186": [{ "i": 1, "v": "v" }, " introuvable."],
+  "329a33886f990739": "L’app doit être installée sur cet ordinateur, pour le même utilisateur, et avoir été ouverte au moins une fois.",
+  "ca2307a466eea7f2": ["Importer depuis ", ["app"]],
+  "fc50d81844c4f43a": [
+    "Transférez vos paramètres, projets et discussions depuis ",
+    ["app"],
+    " sur cet ordinateur. Relancez l’opération à tout moment pour récupérer les discussions plus récentes."
   ],
   "9e415f0ae5ad30e1": "Mise à jour du fournisseur interrompue",
   "aed147971ae54e39": "Échec de la copie",

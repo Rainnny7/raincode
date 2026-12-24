@@ -9,14 +9,15 @@ Get the [latest release](https://github.com/Rainnny7/raincode/releases/latest) f
 - **Windows**: run the `.exe`. It is not code-signed, so Windows may warn about it on first run.
 - **Linux**: make the `.AppImage` executable, then run it.
 
-The app updates itself from this fork, and **Settings** switches it between stable and nightly. It runs beside the official app and shares nothing with it: threads, projects and settings live in `.raincode` in your user folder.
+The app updates itself from this fork, and **Settings** switches it between stable and nightly. It runs beside the official app: threads, projects and settings live in `.raincode` in your user folder. On first start it offers to [move your T3 Code setup over](../docs/user/move-from-official-app.md).
 
 ## What's different
 
-Each change links to the T3 Code pull request it comes from. Most need code that only the official nightly has so far.
+Changes that come from a T3 Code pull request link to it. Most need code that only the official nightly has so far.
 
 ### Stable and nightly
 
+- **Move from T3 Code**: bring over your settings, projects, chats, saved keys and scheduled tasks, on first start or later from **Settings → General**. You pick what moves. Chats need a Rain Code at least as new as your T3 Code.
 - Voice input no longer turns down your microphone for other apps ([#64765](https://github.com/pingdotgg/t3code/pull/64765)).
 - Git reads on Windows start fewer extra processes ([#65050](https://github.com/pingdotgg/t3code/pull/65050)).
 - Checkpoints work on Windows when a folder holds a file named `NUL` ([#64477](https://github.com/pingdotgg/t3code/pull/64477)).
