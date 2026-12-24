@@ -82,6 +82,8 @@ function brandSource(repository) {
     ],
     ['"T3 Code (Nightly)"', '"Rain Code (Nightly)"'],
     ['?? "T3 Code")', '?? "Rain Code")'],
+    // The .deb would install files that belong to the official package.
+    ['target: target === "AppImage" ? [target, "deb"] : [target],', "target: [target],"],
   ]);
   replaceInFile("apps/desktop/package.json", [
     ['"productName": "T3 Code', '"productName": "Rain Code'],

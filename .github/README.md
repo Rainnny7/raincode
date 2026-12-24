@@ -1,10 +1,53 @@
 # Rain Code
 
-An unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) with a few changes of my own. It is not affiliated with or supported by T3 Tools. For the official app, use [their releases](https://github.com/pingdotgg/t3code/releases).
+An unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) with extra features and fixes. It follows every official release. It is not affiliated with or supported by T3 Tools. For the official app, use [their releases](https://github.com/pingdotgg/t3code/releases).
 
-[Download the Windows installer](https://github.com/Rainnny7/t3code/releases/latest). It is not code-signed, so Windows may warn about it on first run. The app updates itself from this fork, and **Settings** switches it between stable and nightly.
+## Download
 
-It uses the same threads and settings as the official app, so only one of the two can be open at a time.
+Get the [latest release](https://github.com/Rainnny7/raincode/releases/latest) for 64-bit Windows or Linux. There is no macOS build.
+
+- **Windows**: run the `.exe`. It is not code-signed, so Windows may warn about it on first run.
+- **Linux**: make the `.AppImage` executable, then run it.
+
+The app updates itself from this fork, and **Settings** switches it between stable and nightly. It uses the same threads and settings as the official app, so only one of the two can be open at a time.
+
+## What's different
+
+Each change links to the T3 Code pull request it comes from. Most need code that only the official nightly has so far.
+
+### Stable and nightly
+
+- Voice input no longer turns down your microphone for other apps ([#64765](https://github.com/pingdotgg/t3code/pull/64765)).
+- Git reads on Windows start fewer extra processes ([#65050](https://github.com/pingdotgg/t3code/pull/65050)).
+- Checkpoints work on Windows when a folder holds a file named `NUL` ([#64477](https://github.com/pingdotgg/t3code/pull/64477)).
+- Claude's PowerShell commands that mention `#Requires` no longer stall Full access ([#64760](https://github.com/pingdotgg/t3code/pull/64760)).
+- The selection toolbar no longer covers the selected text ([#59782](https://github.com/pingdotgg/t3code/pull/59782)).
+
+### Nightly only
+
+**Features**
+
+- **Split view**: read and reply to up to four threads side by side ([#65037](https://github.com/pingdotgg/t3code/pull/65037)).
+- **Finish in background**: quit while agents work, and the app closes once they are done ([#63532](https://github.com/pingdotgg/t3code/pull/63532)).
+- **Notes on answers**: add a note to the option you pick when an agent asks a question ([#47925](https://github.com/pingdotgg/t3code/pull/47925), [#47929](https://github.com/pingdotgg/t3code/pull/47929)).
+
+**Agents**
+
+- An unanswered Claude question no longer blocks queued messages ([#64710](https://github.com/pingdotgg/t3code/pull/64710)).
+- A parent agent hears when its delegated task waits for an approval ([#65061](https://github.com/pingdotgg/t3code/pull/65061)).
+- Every subagent request alerts you, not only the first ([#64717](https://github.com/pingdotgg/t3code/pull/64717)).
+- Agents started by a Claude background agent show up right away ([#64577](https://github.com/pingdotgg/t3code/pull/64577)).
+
+**Speed**
+
+- Long threads stay fast while an agent works ([#63847](https://github.com/pingdotgg/t3code/pull/63847)).
+- New worktrees are prepared while you type. Turn on **Fast worktree checkout** in **Settings → Labs** ([#56559](https://github.com/pingdotgg/t3code/pull/56559)).
+- Threads catch up faster, with quicker small database reads ([#56504](https://github.com/pingdotgg/t3code/pull/56504)).
+
+**Small fixes**
+
+- Answers you typed to an agent's question survive a reload ([#63905](https://github.com/pingdotgg/t3code/pull/63905)).
+- Windows thread notifications go away by themselves and respect Do Not Disturb ([#64944](https://github.com/pingdotgg/t3code/pull/64944)).
 
 ## Branches
 
@@ -16,7 +59,7 @@ It uses the same threads and settings as the official app, so only one of the tw
 
 ## Making a change
 
-Commit it to `stable` and push. Within the hour the sync merges it into `nightly` and releases both. To skip the wait, run [Fork sync](https://github.com/Rainnny7/t3code/actions/workflows/fork-sync.yml) by hand.
+Commit it to `stable` and push, and add it to the list above. Within the hour the sync merges it into `nightly` and releases both. To skip the wait, run [Fork sync](https://github.com/Rainnny7/raincode/actions/workflows/fork-sync.yml) by hand.
 
 ## When a sync conflicts
 
