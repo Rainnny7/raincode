@@ -299,6 +299,7 @@ export const make = (input: {
               decision: response.decision,
               feedback: response.feedback,
               answers: response.answers,
+              notesByQuestionId: response.notesByQuestionId,
             })
             .pipe(Effect.asVoid),
         applyModelSelection: ({ providerThread, modelSelection }) =>

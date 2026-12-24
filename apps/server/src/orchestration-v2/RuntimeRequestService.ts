@@ -2,6 +2,7 @@ import { ProviderSessionId, RuntimeRequestId, ThreadId } from "@t3tools/contract
 import {
   ProviderApprovalDecision,
   ProviderUserInputAnswers,
+  UserInputNotes,
 } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -55,6 +56,7 @@ export interface RuntimeRequestServiceV2Shape {
     readonly decision?: ProviderApprovalDecision;
     readonly feedback?: string;
     readonly answers?: ProviderUserInputAnswers;
+    readonly notesByQuestionId?: UserInputNotes;
   }) => Effect.Effect<void, RuntimeRequestResponseExecutionError>;
   /** Tells the provider to stop waiting on a question that stays open as a message question. */
   readonly release: (input: {
@@ -125,6 +127,9 @@ export const layer: Layer.Layer<
             ...(input.decision === undefined ? {} : { decision: input.decision }),
             ...(input.feedback === undefined ? {} : { feedback: input.feedback }),
             ...(input.answers === undefined ? {} : { answers: input.answers }),
+            ...(input.notesByQuestionId === undefined
+              ? {}
+              : { notesByQuestionId: input.notesByQuestionId }),
           });
         },
         (effect, input) =>
