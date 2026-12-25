@@ -1,15 +1,14 @@
 /**
- * The theme gallery's place in the app: the root-level host, and the two ways in, from Settings
- * and from the command palette. The gallery itself loads on first use.
+ * The theme gallery's place in the app: the root-level host, and the way in from the command
+ * palette. The gallery itself loads on first use.
  *
  * @author Braydon (Rainnny)
  */
-import { T, useGT } from "gt-react";
-import { PaletteIcon, StoreIcon } from "lucide-react";
+import { useGT } from "gt-react";
+import { PaletteIcon } from "lucide-react";
 import { lazy, Suspense } from "react";
 
 import { ITEM_ICON_CLASS, type CommandPaletteActionItem } from "../CommandPalette.logic";
-import { Button } from "../ui/button";
 import { openThemeGallery, useGalleryStore } from "./galleryStore";
 
 const ThemeGallery = lazy(() =>
@@ -24,16 +23,6 @@ export function ThemeGalleryHost() {
     <Suspense fallback={null}>
       <ThemeGallery />
     </Suspense>
-  );
-}
-
-/** Opens the gallery from Settings > Appearance. */
-export function BrowseThemesButton() {
-  return (
-    <Button size="xs" variant="outline" onClick={openThemeGallery}>
-      <StoreIcon />
-      <T>Browse themes</T>
-    </Button>
   );
 }
 

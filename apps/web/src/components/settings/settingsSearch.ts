@@ -17,6 +17,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
 import { ALERT_SOUND_SEARCH_ITEMS } from "../notificationSounds/search";
+import { THEME_GALLERY_SEARCH_ITEMS } from "../themeGallery/search";
 
 export type SettingsPath =
   | "/settings/projects"
@@ -885,6 +886,7 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
   ...ALERT_SOUND_SEARCH_ITEMS,
+  ...THEME_GALLERY_SEARCH_ITEMS,
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),

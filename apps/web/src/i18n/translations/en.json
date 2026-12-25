@@ -22029,6 +22029,8 @@
   "83b40d6d09ef719b": ["Replace your edited “", { "i": 1, "v": "v" }, "”?"],
   "af86086f6f7741a1": "You changed this theme after installing it. The gallery's version will overwrite your changes. To keep them, duplicate the theme in Settings first.",
   "876bfce11911f283": "Replace theme",
+  "d6de0cb557b1254b": "Theme gallery",
+  "ba887f50de122e5b": "browse community themes install download t3themes",
   "60b27e500158ba6c": "Theme gallery",
   "eca1f190664e628d": [
     "Themes made by the community, from",

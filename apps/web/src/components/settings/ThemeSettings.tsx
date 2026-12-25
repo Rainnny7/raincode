@@ -38,7 +38,7 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { BrowseThemesButton } from "../themeGallery/ThemeGalleryHost";
+import { BrowseThemesButton } from "../themeGallery/BrowseThemesButton";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
