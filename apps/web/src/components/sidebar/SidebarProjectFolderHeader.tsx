@@ -16,6 +16,11 @@ import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  SidebarProjectPinButton,
+  SidebarProjectPinSpacer,
+  sidebarPinMiddleClickHandlers,
+} from "./SidebarPinButton";
 
 const PROJECT_DRAG_TYPE = "application/x-t3-project-folder";
 
@@ -61,6 +66,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
     position: { x: number; y: number },
     source: ContextMenuSource,
   ) => void;
+  /** Absent when this connection cannot pin the project. */
+  onTogglePin: ((group: SidebarProjectSnapshot) => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -137,6 +144,9 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             contextMenuSourceOf(event),
           );
         }}
+        {...sidebarPinMiddleClickHandlers(
+          props.onTogglePin ? () => props.onTogglePin?.(group) : null,
+        )}
         className="flex h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2.5 rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
       >
         <ProjectFavicon
@@ -167,7 +177,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           <PinIcon
             aria-label={gt`Pinned`}
             role="img"
-            className="size-3 shrink-0 text-sidebar-muted-foreground"
+            className={cn(
+              "size-3 shrink-0 text-sidebar-muted-foreground",
+              // The hover button says the same, and two pins side by side read as a mistake.
+              props.onTogglePin && "not-pointer-coarse:group-hover/project-folder:invisible",
+            )}
           />
         ) : null}
         {dot ? (
@@ -189,6 +203,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             </span>
           ) : null}
         </span>
+        {props.onTogglePin ? <SidebarProjectPinSpacer /> : null}
         <ChevronDownIcon
           aria-hidden
           className={cn(
@@ -199,6 +214,13 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
       </button>
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
       <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
+        {props.onTogglePin ? (
+          <SidebarProjectPinButton
+            rowId={rowId}
+            pinned={group.pinned}
+            onToggle={() => props.onTogglePin?.(group)}
+          />
+        ) : null}
         <SharedTooltipTrigger
           render={
             <Button

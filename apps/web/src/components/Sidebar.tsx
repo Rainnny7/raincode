@@ -1404,6 +1404,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
+  const toggleProjectFolderPin = useStableCallback((group: SidebarProjectSnapshot) =>
+    setProjectGroupPinned(group, !group.pinned),
+  );
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -2325,6 +2328,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
+  // Rows are memoized, so they get an identity that never changes.
+  const pinThreadRow = useStableCallback((threadRef: ScopedThreadRef) => attemptPin(threadRef));
   const pinThreadGroup = useStableCallback((outlineId: string) => {
     const outline = groupOutlines.get(outlineId);
     if (!outline) return;
@@ -4169,6 +4174,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           onUnsettle={attemptUnsettle}
                           onSnooze={attemptSnooze}
                           onUnsnooze={attemptUnsnooze}
+                          onPin={pinThreadRow}
                           onUnpin={attemptUnpin}
                           onAcknowledgeWoke={acknowledgeWoke}
                           onFileDropThreads={handleFileDrop}
@@ -4302,6 +4308,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onToggle={toggleProjectFolder}
                               onNewThread={startThreadInProjectFolder}
                               onContextMenu={handleProjectFolderContextMenu}
+                              onTogglePin={
+                                canPinProject(folder.group) ? toggleProjectFolderPin : undefined
+                              }
                             />,
                           );
                           for (const thread of folder.threads) {

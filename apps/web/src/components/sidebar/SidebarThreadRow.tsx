@@ -9,6 +9,11 @@ import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { projectIconTintClassName } from "../../projectIconColors";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
+import {
+  SIDEBAR_SLIM_PIN_CLASS_NAME,
+  SidebarRowPinButton,
+  sidebarPinMiddleClickHandlers,
+} from "./SidebarPinButton";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
@@ -948,6 +953,7 @@ type SidebarThreadRowProps = {
   onUnsettle: (threadRef: ScopedThreadRef) => void;
   onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
+  onPin: (threadRef: ScopedThreadRef) => void;
   onUnpin: (threadRef: ScopedThreadRef) => void;
   onAcknowledgeWoke: (threadRef: ScopedThreadRef, visitedAt: string) => void;
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
@@ -1292,7 +1298,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
-  const hasStatusSlotControls = props.settlementSupported || showSnoozeButton || hasUnsentDraft;
+  const canTogglePin = props.pinningSupported && canOperateThread;
+  const togglePin = () => (props.isPinned ? onUnpin : props.onPin)(threadRef);
+  const middleClickPin = sidebarPinMiddleClickHandlers(canTogglePin ? togglePin : null);
+  const hasStatusSlotControls =
+    props.settlementSupported || showSnoozeButton || hasUnsentDraft || canTogglePin;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
   const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
@@ -1519,7 +1529,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             type="button"
             aria-label={gt`Unpin thread`}
             onClick={handleUnpinClick}
-            className="group/unpin inline-flex cursor-pointer items-center rounded-sm text-muted-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            // The row's hover controls carry the pin button: this one is for touch, and hides
+            // without giving up its room, so the title holds still.
+            tabIndex={-1}
+            className={cn(
+              "group/unpin inline-flex cursor-pointer items-center rounded-sm text-muted-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-any-hover/sidebar-row:invisible",
+              snoozeMenuOpen && "invisible",
+            )}
           />
         }
         label={
@@ -1892,7 +1908,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
-    const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
+    const controlsTakeRoom = (outline || canTogglePin) && "group-any-hover/sidebar-row:static";
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
       variantAction === "unsnooze"
@@ -1977,6 +1993,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               onDoubleClick={handleDoubleClick}
               onKeyDown={handleKeyDown}
               onContextMenu={handleContextMenu}
+              {...middleClickPin}
             />
           }
         >
@@ -2037,7 +2054,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     // Snooze and Settle are wider than the time, so they take its place instead of
                     // covering the title. Hidden, it must not take their clicks.
                     hoverControlRenders &&
-                      ((variantAction === "settle" && showSnoozeButton) || outline) &&
+                      ((variantAction === "settle" && showSnoozeButton) ||
+                        outline ||
+                        canTogglePin) &&
                       "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
                     // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
@@ -2077,6 +2096,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     </span>
                   )}
                 </span>
+                {canTogglePin ? (
+                  <SidebarRowPinButton
+                    pinned={props.isPinned}
+                    onToggle={togglePin}
+                    className={cn(
+                      SIDEBAR_SLIM_PIN_CLASS_NAME,
+                      snoozeMenuOpen && "pointer-events-auto static opacity-100",
+                    )}
+                    iconClassName="size-3"
+                  />
+                ) : null}
                 {!hoverControlRenders ? null : variantAction === "unsnooze" ? (
                   <button
                     type="button"
@@ -2204,6 +2234,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             onDoubleClick={handleDoubleClick}
             onKeyDown={handleKeyDown}
             onContextMenu={handleContextMenu}
+            {...middleClickPin}
           />
         }
       >
@@ -2295,6 +2326,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       >
                         <XIcon className="size-3.5" />
                       </SharedTooltipTrigger>
+                    ) : null}
+                    {canTogglePin ? (
+                      <SidebarRowPinButton
+                        pinned={props.isPinned}
+                        onToggle={togglePin}
+                        className=""
+                        iconClassName="size-3.5"
+                      />
                     ) : null}
                     {showSnoozeButton ? (
                       <SnoozeMenuButton
