@@ -1218,7 +1218,8 @@ export interface DesktopBridge {
   setLocalEnvironmentEnabled: (enabled: boolean) => Promise<void>;
   /** The environment ID recorded in this app's T3 home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
-  getLocalEnvironmentBearerToken: () => Promise<string>;
+  /** `rejectedToken` is one the local server refused: it is replaced, never returned again. */
+  getLocalEnvironmentBearerToken: (rejectedToken?: string) => Promise<string>;
   /** Theme choices of an official T3 Code install on this computer, by Local Storage key. */
   getOfficialTheme?: () => Promise<Readonly<Record<string, string>>>;
   getClientSettings: () => Promise<ClientSettings | null>;
