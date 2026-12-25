@@ -274,6 +274,19 @@ function brandSource(repository) {
 }
 
 /**
+ * T3's sign-in only returns to `t3code://`, which Windows and Linux open in one app: the one that
+ * claimed it last. Clerk claims it at startup, so an official app started later would get the
+ * answer. Claiming it again as the browser opens brings a sign-in back to where it began.
+ */
+function claimSignInLink() {
+  const open =
+    "await electron.shell.openExternal(url);\n\t\t} catch (err) {\n\t\t\tif (pendingOAuthFlow";
+  replaceInFile("apps/desktop/dist-electron/main.cjs", [
+    [open, `electron.app.setAsDefaultProtocolClient(options.renderer.scheme);\n\t\t\t${open}`],
+  ]);
+}
+
+/**
  * Renames the app in built text. Translations are looked up by a hash of the original wording, so
  * renaming the source would lose them, while the built files already carry the finished hashes.
  */
@@ -310,5 +323,7 @@ function brandBundle() {
 
 const [mode, repository] = process.argv.slice(2);
 if (mode === "source") brandSource(repository);
-else if (mode === "bundle") brandBundle();
-else throw new Error("Pass source or bundle.");
+else if (mode === "bundle") {
+  brandBundle();
+  claimSignInLink();
+} else throw new Error("Pass source or bundle.");
