@@ -93,6 +93,9 @@ function startClientAppearance(): void {
     if (previous?.htmlPreviewWidth !== settings.htmlPreviewWidth) {
       root.dataset.htmlPreviewWidth = settings.htmlPreviewWidth;
     }
+    if (previous?.selectionPopupEnabled !== settings.selectionPopupEnabled) {
+      root.dataset.selectionPopup = settings.selectionPopupEnabled ? "on" : "off";
+    }
     if (previous?.appearanceContrast !== settings.appearanceContrast) {
       applyAppearanceContrast(root, settings.appearanceContrast);
     }
