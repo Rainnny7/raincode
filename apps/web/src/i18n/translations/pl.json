@@ -23989,6 +23989,82 @@
     ["app"],
     " na tym komputerze. Możesz to powtórzyć w każdej chwili, aby dobrać nowsze czaty."
   ],
+  "6aed16ae3f42928b": "Szukaj w galerii motywów",
+  "72ffc265866d584c": "Szukaj według nazwy lub autora...",
+  "56e283d2f95bc88f": "Pokaż motywy",
+  "7414471a219f8a11": "Wszystkie",
+  "a4eba74bc9851839": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dostępna aktualizacja"],
+        "few": [["count"], " dostępne aktualizacje"],
+        "many": [["count"], " dostępnych aktualizacji"],
+        "other": [["count"], " dostępnej aktualizacji"]
+      }
+    ]
+  ],
+  "7ed324a2688dc17e": "Dowolny",
+  "16f6b88e3730bacf": "Jasny",
+  "72fcf8a60ce58eb4": "Ciemny",
+  "b7820e2fee29c980": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " motyw"],
+        "few": [["count"], " motywy"],
+        "many": [["count"], " motywów"],
+        "other": [["count"], " motywu"]
+      }
+    ]
+  ],
+  "a6729690ff212bd3": "Ulubione",
+  "a77166a4658227dc": "Zainstalowane",
+  "17b5970b9520e75e": "Nie udało się połączyć z galerią. To lista z ostatniej wizyty.",
+  "4d1340c7b241b2d5": "Nie udało się wczytać galerii",
+  "9c90e80d9d31cb1d": "Sprawdź połączenie. Zainstalowane motywy nadal działają.",
+  "94b6d9654056700c": "Wczytywanie motywów...",
+  "5ef82d951bc45216": "Brak ulubionych",
+  "cb806f18bfbae0c7": "Brak zainstalowanych motywów z galerii",
+  "47ac9932b74d50ec": "Brak pasujących motywów",
+  "5f740234c45761c3": "Oznacz motyw gwiazdką, aby znaleźć go tutaj. Ulubione pozostają na tym urządzeniu.",
+  "33a73e24ffa62b0c": "Tutaj pojawią się motywy zainstalowane z galerii.",
+  "e4e869b465d2226c": "Spróbuj innego wyszukiwania lub filtra.",
+  "11b3b4d078f3b735": "Tryb jasny",
+  "da55f6746c32a579": "Tryb ciemny",
+  "dafc7a5265c63cfa": "Podgląd",
+  "8a1642d4321c4add": ["Użyj ", ["name"]],
+  "ecb9c5fd7302ccaf": "Użyj",
+  "356e2172144137ea": "W użyciu",
+  "91cc8c4e0e555329": ["autor: ", { "i": 1, "v": "v" }],
+  "999b5e7ae3b5d17a": "Ten motyw nie działa z tą wersją T3 Code.",
+  "e123b4e3ee1d2e88": "Podgląd motywu",
+  "3658130dccff88fd": "Wygląd podglądu",
+  "e76129a62e943908": ["Podgląd: ", { "i": 1, "v": "v" }],
+  "8f0ae9e4c12ec1a8": "Wczytywanie obrazu tła...",
+  "0c32a7417624f745": "Obraz tła niedostępny",
+  "b57d07dfe6e978cf": "Przywróć",
+  "f90b80ae8fdd9677": "Zachowaj",
+  "e0de6549b5102453": "Nie udało się pobrać. Sprawdź połączenie i spróbuj ponownie.",
+  "50aa5118423e3b58": "Ten plik motywu jest za duży.",
+  "4006dac8eb293af6": "Ten plik motywu jest uszkodzony.",
+  "83b40d6d09ef719b": ["Zastąpić zmieniony motyw „", { "i": 1, "v": "v" }, "”?"],
+  "af86086f6f7741a1": "Ten motyw został zmieniony po instalacji. Wersja z galerii nadpisze Twoje zmiany. Aby je zachować, najpierw zduplikuj motyw w ustawieniach.",
+  "876bfce11911f283": "Zastąp motyw",
+  "60b27e500158ba6c": "Galeria motywów",
+  "eca1f190664e628d": [
+    "Motywy tworzone przez społeczność, z ",
+    { "t": "a", "i": 1, "c": "t3themes.com" },
+    ". Podgląd pozwala wypróbować motyw w całej aplikacji, zanim go zachowasz."
+  ],
+  "e94fcf397cc84859": "Przeglądaj motywy",
+  "87822bb75895620b": "Przeglądaj motywy",
+  "87c6d7c263539714": ["Zainstalowano ", ["label"], " bez obrazu tła"],
+  "3949dd7cbcb76a1c": "Nie udało się pobrać lub zapisać obrazu. Zaktualizuj motyw, aby spróbować ponownie.",
+  "4f2c7a81091d726a": "Nie udało się zainstalować motywu",
+  "3442f3860d038009": "Nie udało się wyświetlić podglądu motywu",
   "9e415f0ae5ad30e1": "Aktualizacja dostawcy przerwana",
   "aed147971ae54e39": "Nie udało się skopiować",
   "6f1987ad33d55517": ["Nasycenie i jasność: ", ["label"]],

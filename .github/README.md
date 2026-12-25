@@ -18,6 +18,7 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 ### Stable and nightly
 
 - **Move from T3 Code**: bring over your settings, projects, chats, saved keys and scheduled tasks, on first start or later from **Settings → General**. You pick what moves. Chats need a Rain Code at least as new as your T3 Code.
+- **Theme gallery**: browse, try and install the community themes from [t3themes.com](https://t3themes.com) in **Settings → Appearance** or with **Browse themes** in the command palette.
 - Voice input no longer turns down your microphone for other apps ([#64765](https://github.com/pingdotgg/t3code/pull/64765)).
 - Git reads on Windows start fewer extra processes ([#65050](https://github.com/pingdotgg/t3code/pull/65050)).
 - Checkpoints work on Windows when a folder holds a file named `NUL` ([#64477](https://github.com/pingdotgg/t3code/pull/64477)).

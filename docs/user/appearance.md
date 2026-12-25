@@ -32,6 +32,15 @@ Sidebars, the right panel, and the terminal drawer open immediately by default. 
 
 On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a T3 Code or VS Code theme, or export your theme as JSON. An imported VS Code theme also colors code with its syntax colors.
 
+### Theme gallery
+
+On web and desktop, choose **Browse themes** in **Settings → Appearance** or the command palette to find community themes from [t3themes.com](https://t3themes.com).
+
+- **Preview** tries a theme on the whole app. Nothing is saved until you choose **Keep**; **Revert** or a reload brings your own theme back.
+- When a theme you installed changes in the gallery, it shows **Update**. Themes never update by themselves, and you are warned first if you edited yours.
+- Installed themes, their background images, and starred favorites stay on this device. Remove an installed theme in **Settings → Appearance**.
+- The gallery loads from the internet only when you open it.
+
 ### Custom CSS
 
 Open **Custom CSS** in the theme editor for styling beyond palette colors. Custom CSS is saved with the theme and included in exports.

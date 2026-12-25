@@ -2,6 +2,7 @@ import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 
+import { applyGalleryBackground } from "./components/themeGallery/galleryBackground";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { assetEnvironment } from "./state/assets";
 import { localEnvironmentIdAtom } from "./state/primaryEnvironment";
@@ -58,6 +59,7 @@ async function loadBackground(
 export function applyThemeBackground(themeId: string | undefined): void {
   if (typeof document === "undefined") return;
   appliedThemeId = themeId;
+  applyGalleryBackground(themeId);
   const environmentId = appAtomRegistry.get(localEnvironmentIdAtom);
   // A saved theme wins its id over a published one, so the published image is not its.
   const revision =
