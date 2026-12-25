@@ -17,7 +17,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
-  SidebarProjectPinButton,
+  SidebarHeadingPinButton,
   SidebarProjectPinSpacer,
   sidebarPinMiddleClickHandlers,
 } from "./SidebarPinButton";
@@ -215,7 +215,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
       <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
         {props.onTogglePin ? (
-          <SidebarProjectPinButton
+          <SidebarHeadingPinButton
+            kind="project"
             rowId={rowId}
             pinned={group.pinned}
             onToggle={() => props.onTogglePin?.(group)}

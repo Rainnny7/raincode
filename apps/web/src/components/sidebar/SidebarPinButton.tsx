@@ -1,6 +1,6 @@
 /**
- * One-click pinning in the sidebar: the hover pin buttons on thread rows and project headings,
- * and the middle-click toggle they share.
+ * One-click pinning in the sidebar: the hover pin buttons on thread rows and on project and group
+ * headings, and the middle-click toggle they share.
  *
  * @author Braydon (Rainnny)
  */
@@ -84,14 +84,22 @@ export function SidebarRowPinButton(props: {
 export const SIDEBAR_SLIM_PIN_CLASS_NAME =
   "pointer-events-none absolute right-0 self-stretch opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:static focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100";
 
-/** A project heading's hover pin button. Touch screens pin from the long-press menu instead. */
-export function SidebarProjectPinButton(props: {
+/** A project or group heading's hover pin button. Touch screens pin from the heading's menu instead. */
+export function SidebarHeadingPinButton(props: {
+  readonly kind: "project" | "group";
   readonly rowId: string;
   readonly pinned: boolean;
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
-  const label = props.pinned ? gt`Unpin project` : gt`Pin project`;
+  const label =
+    props.kind === "group"
+      ? props.pinned
+        ? gt`Unpin group`
+        : gt`Pin group`
+      : props.pinned
+        ? gt`Unpin project`
+        : gt`Pin project`;
   const Icon = props.pinned ? PinOffIcon : PinIcon;
   return (
     <SharedTooltipTrigger
@@ -101,7 +109,10 @@ export function SidebarProjectPinButton(props: {
           size="icon-xs"
           variant="ghost-muted"
           aria-label={label}
-          className="pointer-coarse:hidden"
+          className={
+            // A group's menu button always shows when any pointer is touch, leaving no hover state.
+            props.kind === "group" ? "any-pointer-coarse:hidden" : "pointer-coarse:hidden"
+          }
           onClick={props.onToggle}
         />
       }
@@ -119,6 +130,20 @@ export function SidebarProjectPinSpacer() {
       aria-hidden
       // The negative margin cancels the flex gap while the spacer is empty.
       className="-ml-2.5 w-0 shrink-0 not-pointer-coarse:group-hover/project-folder:w-6 not-pointer-coarse:group-has-[[data-sidebar-action-for]:focus]/project-folder:w-6"
+    />
+  );
+}
+
+/** Room inside a group heading for its pin button, so the button never covers the pull requests. */
+export function SidebarGroupPinSpacer(props: { readonly menuOpen: boolean }) {
+  return (
+    <span
+      aria-hidden
+      // The negative margin cancels the flex gap while the spacer is empty.
+      className={cn(
+        "-ml-2 w-0 shrink-0 not-any-pointer-coarse:group-any-hover/thread-group:w-6 not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:w-6",
+        props.menuOpen && "not-any-pointer-coarse:w-6",
+      )}
     />
   );
 }
