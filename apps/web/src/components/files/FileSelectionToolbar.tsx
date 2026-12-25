@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useClientSettings } from "~/hooks/useSettings";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import {
   isSelectionRectVisible,
@@ -120,7 +121,7 @@ interface ActiveFileSelection {
 
 export function FileSelectionToolbar({
   container,
-  disabled = false,
+  disabled: disabledByCaller = false,
   resetKey,
   watchKeyboard = false,
   toolbarElementRef,
@@ -143,6 +144,8 @@ export function FileSelectionToolbar({
   const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
+  const disabled =
+    useClientSettings((settings) => !settings.selectionPopupEnabled) || disabledByCaller;
 
   const isStale =
     activeSelection !== null &&

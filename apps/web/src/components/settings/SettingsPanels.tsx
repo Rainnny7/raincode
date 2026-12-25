@@ -611,6 +611,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
       : []),
+    ...(settings.selectionPopupEnabled !== DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled
+      ? [gt`Text selection popup`]
+      : []),
     ...(settings.screenReaderAnnouncements !== DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements
       ? [gt`Screen reader announcements`]
       : []),
@@ -745,6 +748,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+      selectionPopupEnabled: DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
@@ -1564,6 +1568,31 @@ export function ChatSettingsPanel() {
 
       <SettingsSection id="activity" title={gt`Activity`}>
         <ToolCallVisibilityRow />
+        <SettingsRow
+          {...setting("selection-popup")}
+          description={gt`Show actions such as Cite next to text you select in a reply or file. The Cite keyboard shortcut still works when this is off.`}
+          resetAction={
+            settings.selectionPopupEnabled !== DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset text selection popup to default`}
+                onClick={() =>
+                  updateSettings({
+                    selectionPopupEnabled: DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.selectionPopupEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ selectionPopupEnabled: Boolean(checked) })
+              }
+              aria-label={gt`Text selection popup`}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection id="screen-reader" title={gt`Screen reader`}>

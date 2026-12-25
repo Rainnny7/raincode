@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useClientSettings } from "~/hooks/useSettings";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
 import {
   captureAssistantTextSelection,
@@ -75,6 +76,8 @@ export function AssistantSelectionToolbar({
   const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
+  // Off keeps the toolbar rendered but hidden: the Cite shortcut clicks its button.
+  const popupEnabled = useClientSettings((settings) => settings.selectionPopupEnabled);
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const toolbar = toolbarRef.current;
     if (!toolbar || event.isComposing || event.defaultPrevented) return;
@@ -97,6 +100,7 @@ export function AssistantSelectionToolbar({
     }
     if (
       backgroundThread ||
+      toolbar.hidden ||
       toolbar.contains(event.target as Node) ||
       event.key !== "Tab" ||
       event.shiftKey ||
@@ -116,7 +120,8 @@ export function AssistantSelectionToolbar({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and places it beside the selection before paint; its size follows the actions shown
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
-    if (!toolbar || !selection) return;
+    if (toolbar) toolbar.hidden = !popupEnabled;
+    if (!toolbar || !selection || toolbar.hidden) return;
     const viewport = { width: view.innerWidth, height: view.innerHeight };
     // Set before measuring: a narrow timeline wraps the actions, which changes the height, and
     // an earlier position near the right edge would wrap them sooner.
