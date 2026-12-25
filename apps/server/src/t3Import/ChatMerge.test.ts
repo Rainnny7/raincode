@@ -64,6 +64,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest))("ChatMerge"
 
         const staged = yield* stage({
           sourcePath: path.join(folder, "official.sqlite"),
+          stagingPath: path.join(folder, "staging.sqlite"),
           families: ["idle", "running", "queued", "known"].map((id) => ({
             projectId: "project",
             updatedAt: at,
