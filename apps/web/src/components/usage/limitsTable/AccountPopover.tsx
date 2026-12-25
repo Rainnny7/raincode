@@ -176,14 +176,14 @@ export function AccountPopover({
                   <Button
                     size="xs"
                     variant="outline"
-                    disabled={redeem.busy || !redeem.canManageProviders}
+                    disabled={redeem.busyKey !== null || !redeem.canManageProviders}
                     className="ms-auto"
                     onClick={() => {
                       handle.close();
                       redeem.confirm(choice);
                     }}
                   >
-                    {redeem.busy ? gt`Using…` : choice.actionLabel}
+                    {redeem.busyKey === choice.key ? gt`Using…` : choice.actionLabel}
                   </Button>
                 ) : null}
               </span>
