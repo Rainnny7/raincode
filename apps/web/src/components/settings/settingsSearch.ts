@@ -16,6 +16,7 @@ import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
+import { ALERT_SOUND_SEARCH_ITEMS } from "../notificationSounds/search";
 
 export type SettingsPath =
   | "/settings/projects"
@@ -877,6 +878,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
+  ...ALERT_SOUND_SEARCH_ITEMS,
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),
