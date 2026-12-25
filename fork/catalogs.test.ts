@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { mergeCatalog } from "./catalogs.mjs";
+import { formatCatalog, mergeCatalog } from "./catalogs.mjs";
 
 const file = (...entries: string[]) => `{\n${entries.join(",\n")}\n}\n`;
 
@@ -31,5 +31,20 @@ describe("mergeCatalog", () => {
 
   it("leaves a message both sides changed differently to a person", () => {
     expect(mergeCatalog(file('  "a": "A"'), file('  "a": "1"'), file('  "a": "2"'))).toBeNull();
+  });
+});
+
+describe("formatCatalog", () => {
+  const long = "x".repeat(90);
+
+  it("writes old wrapped messages the new way in a file that already uses it", () => {
+    const wide = `  "a": ["${long}", ["n"]]`;
+    const wrapped = '  "b": [\n    ["n"],\n    {\n      "one": "1"\n    }\n  ]';
+    expect(formatCatalog(file(wide, wrapped))).toBe(file(wide, '  "b": [["n"], { "one": "1" }]'));
+  });
+
+  it("leaves a file in the old formatting alone", () => {
+    const old = file(`  "a": [\n    "${long}",\n    ["n"]\n  ]`, `  "b": "${long}"`);
+    expect(formatCatalog(old)).toBe(old);
   });
 });

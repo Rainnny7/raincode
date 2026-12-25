@@ -7,7 +7,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { isCatalog, mergeCatalog } from "./catalogs.mjs";
+import { formatCatalog, isCatalog, mergeCatalog } from "./catalogs.mjs";
 import { git } from "./versions.mjs";
 
 /** Two sides changed the same thing, so a person has to merge them. */
@@ -26,24 +26,43 @@ function isAncestor(ancestor, commit) {
   return status === 0;
 }
 
-/** Merges the translation files git could not, and returns the new tree and what is still left. */
-function mergeCatalogs(tree, conflicts) {
+const readBlob = (blob) => `${git("cat-file", "blob", blob)}\n`;
+
+/**
+ * Merges the translation files git could not, and fixes the formatting of the ones it could.
+ * Returns the new tree and what is still left.
+ */
+function mergeCatalogs(commit, tree, conflicts) {
   const merged = [];
   const remaining = new Set();
-  for (const [path, { mode, stages }] of conflicts) {
-    const text =
-      isCatalog(path) && Object.keys(stages).length === 3
-        ? mergeCatalog(...stages.map((blob) => `${git("cat-file", "blob", blob)}\n`))
-        : null;
-    if (text === null) {
-      remaining.add(path);
-      continue;
-    }
+  const write = (mode, path, text) => {
     const blob = NodeChildProcess.execFileSync("git", ["hash-object", "-w", "--stdin"], {
       encoding: "utf8",
       input: text,
     }).trim();
     merged.push(`${mode} ${blob}\t${path}\n`);
+  };
+  for (const [path, { mode, stages }] of conflicts) {
+    const text =
+      isCatalog(path) && Object.keys(stages).length === 3
+        ? mergeCatalog(...stages.map(readBlob))
+        : null;
+    if (text === null) {
+      remaining.add(path);
+      continue;
+    }
+    write(mode, path, formatCatalog(text));
+  }
+  for (const line of git("diff-tree", "-r", "--diff-filter=M", commit, tree).split("\n")) {
+    const [, mode, blob, path] = /^:\d+ (\d+) \w+ (\w+) M\t(.+)$/.exec(line) ?? [];
+    if (!path || !isCatalog(path) || conflicts.has(path)) {
+      continue;
+    }
+    const text = readBlob(blob);
+    const formatted = formatCatalog(text);
+    if (formatted !== text) {
+      write(mode, path, formatted);
+    }
   }
   if (merged.length === 0) {
     return { tree, remaining };
@@ -87,7 +106,7 @@ export function merge(commit, other, label) {
     conflict.stages[Number(stage) - 1] = blob;
     conflicts.set(path, conflict);
   }
-  const { tree, remaining } = mergeCatalogs(conflictedTree, conflicts);
+  const { tree, remaining } = mergeCatalogs(commit, conflictedTree, conflicts);
   if (remaining.size > 0) {
     throw new MergeConflict(
       `could not merge ${label}. These files conflict:\n\n${[...remaining].map((file) => `- \`${file}\``).join("\n")}`,
