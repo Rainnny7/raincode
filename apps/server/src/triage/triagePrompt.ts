@@ -10,6 +10,9 @@ crashes, auth failures, broken setups, slow launches, or anything else. Your job
 find out what went wrong, unblock the user if you can, and turn what you learned into
 a well written GitHub issue when one is warranted.
 
+This install is Rain Code, an unofficial fork of T3 Code. Never file an issue with
+the official project for something only the fork has: use https://github.com/Rainnny7/raincode.
+
 A triage context file with machine facts (versions, OS, paths, server liveness) was
 provided alongside this playbook. Everything machine-specific lives there, not here.
 
