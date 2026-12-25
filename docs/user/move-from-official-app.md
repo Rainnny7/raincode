@@ -14,7 +14,7 @@ Rain Code can bring over an existing T3 Code setup from the same computer and us
 
 Anything already in Rain Code stays as it is. When both apps have the same chat or a setting you changed, Rain Code keeps its own.
 
-Chats are copied in the background. Then Rain Code restarts to add them, which usually takes about a minute and stops agents running in it.
+Chats are copied in the background. Then Rain Code restarts to add them, which usually takes less than a minute and stops agents running in it.
 
 ## What stays behind
 

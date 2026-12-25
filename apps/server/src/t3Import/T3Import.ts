@@ -279,6 +279,7 @@ const make = Effect.gen(function* () {
     yield* ChatMerge.removeStaging(config.stateDir);
     const staged = yield* ChatStaging.stage({
       sourcePath: install.paths.dbPath,
+      stagingPath: staging,
       families,
       renamedProjects: new Map([...input.projectIds].filter(([from, to]) => from !== to)),
       scheduledTasks: input.tasks > 0,

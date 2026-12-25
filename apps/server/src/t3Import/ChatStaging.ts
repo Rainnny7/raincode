@@ -5,6 +5,8 @@
  * @author Braydon (Rainnny)
  */
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as NodeURL from "node:url";
@@ -52,6 +54,7 @@ const RECOVERY_KINDS = Object.keys({
 
 export interface StageInput {
   readonly sourcePath: string;
+  readonly stagingPath: string;
   readonly families: ReadonlyArray<ChatFamily>;
   /** Project ids that differ here, because the folder already was a project. */
   readonly renamedProjects: ReadonlyMap<string, string>;
@@ -59,50 +62,86 @@ export interface StageInput {
   readonly onCopied: (families: number) => Effect.Effect<void>;
 }
 
-const copyChats = Effect.fn("ChatStaging.copyChats")(function* (input: StageInput) {
+const readChatTables = Effect.fn("ChatStaging.readChatTables")(function* (schema: string) {
   const sql = yield* SqlClient.SqlClient;
-  const schema = yield* sql<{
-    readonly type: string;
-    readonly name: string;
-    readonly sql: string;
-  }>`
-    SELECT type, name, sql FROM src.sqlite_master
-    WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'
+  const rows = yield* sql<{ readonly name: string }>`
+    SELECT m.name FROM ${sql(schema)}.sqlite_master m, pragma_table_info(m.name, ${schema}) c
+    WHERE m.type = 'table' AND c.name = 'thread_id'
   `;
-  // FTS5 creates its own shadow tables.
-  const virtualTables = schema.filter((entry) => /^CREATE VIRTUAL TABLE/i.test(entry.sql));
-  const tables = schema.filter(
-    (entry) =>
-      entry.type === "table" &&
-      !virtualTables.some((virtual) =>
-        FTS5_SHADOW_SUFFIXES.some((suffix) => entry.name === `${virtual.name}${suffix}`),
-      ),
-  );
-  for (const table of tables) yield* sql.unsafe(table.sql).unprepared;
-  yield* sql`INSERT INTO main.effect_sql_migrations SELECT * FROM src.effect_sql_migrations`;
-  yield* sql`INSERT INTO main.projection_projects SELECT * FROM src.projection_projects`;
-  if (input.scheduledTasks) {
-    yield* sql`INSERT INTO main.scheduled_tasks SELECT * FROM src.scheduled_tasks`;
+  return rows.map((row) => row.name).filter(isChatTable);
+});
+
+/** Deletes what belongs to no staged thread, so the merge can take each table whole. */
+export const keepStagedThreads = Effect.fn("ChatStaging.keepStagedThreads")(function* (
+  schema: "main" | "staged",
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const table = (name: string) => sql`${sql(schema)}.${sql(name)}`;
+  const left = (name: string, column: string) => sql`${sql(column)} IN (
+    SELECT DISTINCT ${sql(column)} FROM ${table(name)}
+    EXCEPT SELECT thread_id FROM ${table(STAGED_THREADS_TABLE)}
+  )`;
+  for (const name of yield* readChatTables(schema)) {
+    if (name === SESSIONS_TABLE) continue;
+    yield* sql`DELETE FROM ${table(name)} WHERE ${left(name, "thread_id")}`;
   }
-  yield* sql`CREATE TABLE main.${sql(STAGED_THREADS_TABLE)} (thread_id TEXT PRIMARY KEY) WITHOUT ROWID`;
+  // Chats can share a session.
+  yield* sql`
+    DELETE FROM ${table(SESSIONS_TABLE)} WHERE ${left(SESSIONS_TABLE, "thread_id")}
+      AND provider_session_id NOT IN (SELECT provider_session_id FROM ${table(BINDINGS_TABLE)})
+  `;
+  yield* sql`
+    DELETE FROM ${table(TRANSFERS_TABLE)}
+    WHERE ${left(TRANSFERS_TABLE, "source_thread_id")} OR ${left(TRANSFERS_TABLE, "target_thread_id")}
+  `;
+  yield* sql`
+    DELETE FROM ${table("orchestration_events")}
+    WHERE aggregate_kind <> 'thread' OR ${left("orchestration_events", "stream_id")}
+  `;
+});
 
-  const byThread = new Set(
-    (yield* sql<{ readonly name: string }>`
-      SELECT m.name FROM src.sqlite_master m, pragma_table_info(m.name, 'src') c
-      WHERE m.type = 'table' AND c.name = 'thread_id'
-    `).map((row) => row.name),
+// SQLite copies a table into an empty one of the same shape page by page, finished indexes
+// included, but only for a bare `SELECT *`.
+const copyEveryChat = Effect.fn("ChatStaging.copyEveryChat")(function* (
+  input: StageInput,
+  chatTables: ReadonlyArray<string>,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const fs = yield* FileSystem.FileSystem;
+  const [size] = yield* sql<{ readonly page_size: number }>`PRAGMA src.page_size`;
+  const [pages] = yield* sql<{ readonly page_count: number }>`PRAGMA src.page_count`;
+  const [free] = yield* sql<{ readonly freelist_count: number }>`PRAGMA src.freelist_count`;
+  const bytes =
+    (size?.page_size ?? 0) * ((pages?.page_count ?? 0) - (free?.freelist_count ?? 0)) || 1;
+  const total = input.families.length;
+  const reportProgress = fs.stat(input.stagingPath).pipe(
+    Effect.flatMap((info) =>
+      input.onCopied(Math.min(total, Math.floor((total * Number(info.size)) / bytes))),
+    ),
+    Effect.ignore,
+    Effect.repeat(Schedule.spaced("500 millis")),
   );
-  const chatTables = tables
-    .map((table) => table.name)
-    .filter((name) => isChatTable(name) && byThread.has(name) && name !== SESSIONS_TABLE);
+  yield* Effect.forEach(
+    [...chatTables, TRANSFERS_TABLE, "orchestration_events"],
+    (name) => sql`INSERT INTO main.${sql(name)} SELECT * FROM src.${sql(name)}`,
+    { discard: true },
+  ).pipe(Effect.raceFirst(Effect.andThen(reportProgress, Effect.never)));
+  yield* keepStagedThreads("main");
+  yield* input.onCopied(total);
+});
 
+const copySelectedChats = Effect.fn("ChatStaging.copySelectedChats")(function* (
+  input: StageInput,
+  chatTables: ReadonlyArray<string>,
+) {
+  const sql = yield* SqlClient.SqlClient;
   let copied = 0;
   while (copied < input.families.length) {
     const batch = input.families.slice(copied, copied + FAMILIES_PER_BATCH);
     const ids = encodeIds(batch.flatMap((family) => family.threadIds));
     const inBatch = sql`IN (SELECT value FROM json_each(${ids}))`;
-    yield* sql`INSERT INTO main.${sql(STAGED_THREADS_TABLE)} SELECT value FROM json_each(${ids})`;
     for (const name of chatTables) {
+      if (name === SESSIONS_TABLE) continue;
       yield* sql`INSERT INTO main.${sql(name)} SELECT * FROM src.${sql(name)} WHERE thread_id ${inBatch}`;
     }
     // Chats can share a session.
@@ -126,8 +165,53 @@ const copyChats = Effect.fn("ChatStaging.copyChats")(function* (input: StageInpu
     WHERE source_thread_id IN (SELECT thread_id FROM main.${sql(STAGED_THREADS_TABLE)})
       AND target_thread_id IN (SELECT thread_id FROM main.${sql(STAGED_THREADS_TABLE)})
   `;
-  for (const entry of schema) {
-    if (entry.type === "index") yield* sql.unsafe(entry.sql).unprepared;
+});
+
+const copyChats = Effect.fn("ChatStaging.copyChats")(function* (input: StageInput) {
+  const sql = yield* SqlClient.SqlClient;
+  const schema = yield* sql<{
+    readonly type: string;
+    readonly name: string;
+    readonly sql: string;
+  }>`
+    SELECT type, name, sql FROM src.sqlite_master
+    WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'
+  `;
+  // FTS5 creates its own shadow tables.
+  const virtualTables = schema.filter((entry) => /^CREATE VIRTUAL TABLE/i.test(entry.sql));
+  const tables = schema.filter(
+    (entry) =>
+      entry.type === "table" &&
+      !virtualTables.some((virtual) =>
+        FTS5_SHADOW_SUFFIXES.some((suffix) => entry.name === `${virtual.name}${suffix}`),
+      ),
+  );
+  const createIndexes = Effect.forEach(
+    schema.filter((entry) => entry.type === "index"),
+    (index) => sql.unsafe(index.sql).unprepared,
+    { discard: true },
+  );
+  for (const table of tables) yield* sql.unsafe(table.sql).unprepared;
+  yield* sql`INSERT INTO main.effect_sql_migrations SELECT * FROM src.effect_sql_migrations`;
+  yield* sql`INSERT INTO main.projection_projects SELECT * FROM src.projection_projects`;
+  if (input.scheduledTasks) {
+    yield* sql`INSERT INTO main.scheduled_tasks SELECT * FROM src.scheduled_tasks`;
+  }
+  const ids = encodeIds(input.families.flatMap((family) => family.threadIds));
+  yield* sql`CREATE TABLE main.${sql(STAGED_THREADS_TABLE)} (thread_id TEXT PRIMARY KEY) WITHOUT ROWID`;
+  yield* sql`INSERT INTO main.${sql(STAGED_THREADS_TABLE)} SELECT value FROM json_each(${ids})`;
+
+  const [threads] = yield* sql<{ readonly all: number; readonly selected: number }>`
+    SELECT (SELECT COUNT(*) FROM src.orchestration_v2_projection_threads) AS "all",
+      (SELECT COUNT(*) FROM main.${sql(STAGED_THREADS_TABLE)}) AS selected
+  `;
+  const chatTables = yield* readChatTables("src");
+  if (threads !== undefined && threads.selected >= threads.all / 2) {
+    yield* createIndexes;
+    yield* copyEveryChat(input, chatTables);
+  } else {
+    yield* copySelectedChats(input, chatTables);
+    yield* createIndexes;
   }
   return schema.filter((entry) => entry.type === "trigger");
 });
@@ -209,6 +293,7 @@ const leaveBusyChats = Effect.fn("ChatStaging.leaveBusyChats")(function* (
     yield* sql`
       DELETE FROM ${sql(STAGED_THREADS_TABLE)} WHERE thread_id IN (SELECT value FROM json_each(${ids}))
     `;
+    yield* keepStagedThreads("main");
   }
   return { ready: families.filter((family) => !isBusy(family)), busyChats: busy.length };
 });
@@ -218,6 +303,9 @@ export const stage = Effect.fn("ChatStaging.stage")(function* (input: StageInput
   // A failed copy is thrown away whole, so it needs neither a journal nor syncs.
   yield* sql`PRAGMA journal_mode = OFF`;
   yield* sql`PRAGMA synchronous = OFF`;
+  yield* sql`PRAGMA cache_size = -65536`;
+  // Tables with checked foreign keys are copied row by row.
+  yield* sql`PRAGMA foreign_keys = OFF`;
   yield* sql`ATTACH DATABASE ${`${NodeURL.pathToFileURL(input.sourcePath).href}?mode=ro`} AS src`;
   // One transaction reads one moment of a database the official app may be writing.
   const triggers = yield* sql.withTransaction(copyChats(input));

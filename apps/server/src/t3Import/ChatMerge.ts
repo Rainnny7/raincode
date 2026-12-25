@@ -22,7 +22,7 @@ import { ORCHESTRATION_V2_PROJECTION_SCHEMA_VERSION } from "../orchestration-v2/
 import { isDatabaseBusy } from "../persistence/Migrations.ts";
 import { EVENT_LOG_PRUNED_THROUGH } from "../persistence/OrchestrationEventStore.ts";
 import * as ServerOwnership from "../serverOwnership.ts";
-import { isChatTable, STAGED_THREADS_TABLE } from "./ChatStaging.ts";
+import { isChatTable, keepStagedThreads, STAGED_THREADS_TABLE } from "./ChatStaging.ts";
 
 interface MergeRequest {
   /** What moved while the server still ran; the merge adds the chats and scheduled tasks. */
@@ -61,27 +61,10 @@ export const removeStaging = Effect.fn("ChatMerge.removeStaging")(function* (sta
   );
 });
 
-// The unary plus keeps SQLite scanning in insertion order: nearly every staged row moves.
-const isMoving = (column: string) => `+${column} IN (SELECT thread_id FROM temp.moving)`;
-
-const rowFilter = (table: string) => {
-  switch (table) {
-    case "orchestration_v2_projection_provider_sessions":
-      return `${isMoving("thread_id")} OR provider_session_id IN (
-        SELECT provider_session_id FROM staged.orchestration_v2_projection_provider_session_bindings
-        WHERE ${isMoving("thread_id")})`;
-    case "orchestration_v2_projection_context_transfers":
-      return `${isMoving("source_thread_id")} AND ${isMoving("target_thread_id")}`;
-    case "orchestration_events":
-      return `aggregate_kind = 'thread' AND ${isMoving("stream_id")}`;
-    case "scheduled_tasks":
-      return `project_id IN (SELECT project_id FROM main.projection_projects WHERE deleted_at IS NULL)
-        AND (thread_id IS NULL OR thread_id IN (
-          SELECT thread_id FROM main.orchestration_v2_projection_threads WHERE deleted_at IS NULL))`;
-    default:
-      return isMoving("thread_id");
-  }
-};
+const TASK_FILTER = `
+  WHERE project_id IN (SELECT project_id FROM main.projection_projects WHERE deleted_at IS NULL)
+    AND (thread_id IS NULL OR thread_id IN (
+      SELECT thread_id FROM main.orchestration_v2_projection_threads WHERE deleted_at IS NULL))`;
 
 // Tasks arrive paused: the official app still runs its own copy of each.
 const TASK_VALUES: Readonly<Record<string, string>> = {
@@ -104,7 +87,7 @@ const eventValues = (offset: number): Readonly<Record<string, string>> => ({
 /** Copies the staged rows in, all or nothing. Returns how many scheduled tasks came along. */
 export const mergeStaged = Effect.fn("ChatMerge.mergeStaged")(function* (staging: string) {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`ATTACH DATABASE ${`${NodeURL.pathToFileURL(staging).href}?mode=ro`} AS staged`;
+  yield* sql`ATTACH DATABASE ${NodeURL.pathToFileURL(staging).href} AS staged`;
   return yield* sql.withTransaction(
     Effect.gen(function* () {
       // The rows bring their own counts and search text, which the triggers would add twice.
@@ -113,10 +96,11 @@ export const mergeStaged = Effect.fn("ChatMerge.mergeStaged")(function* (staging
       `;
       for (const { name } of triggers) yield* sql`DROP TRIGGER ${sql(name)}`;
       yield* sql`
-        CREATE TEMP TABLE moving AS SELECT thread_id FROM staged.${sql(STAGED_THREADS_TABLE)}
-        WHERE thread_id NOT IN (SELECT thread_id FROM main.orchestration_v2_projection_threads)
+        DELETE FROM staged.${sql(STAGED_THREADS_TABLE)}
+        WHERE thread_id IN (SELECT thread_id FROM main.orchestration_v2_projection_threads)
       `;
-      yield* sql`CREATE UNIQUE INDEX temp.moving_thread_idx ON moving (thread_id)`;
+      const [known] = yield* sql<{ readonly count: number }>`SELECT changes() AS count`;
+      if (known !== undefined && known.count > 0) yield* keepStagedThreads("staged");
       const [last] = yield* sql<{ readonly sequence: number }>`
         SELECT MAX(
           COALESCE((SELECT MAX(sequence) FROM main.orchestration_events), 0),
@@ -125,28 +109,73 @@ export const mergeStaged = Effect.fn("ChatMerge.mergeStaged")(function* (staging
       `;
       const offset = last?.sequence ?? 0;
 
-      const columns = yield* sql<{ readonly table: string; readonly column: string }>`
-        SELECT m.name AS "table", c.name AS "column"
-        FROM main.sqlite_master m, pragma_table_info(m.name, 'main') c
-        WHERE m.type = 'table'
-      `;
-      const columnsByTable = Map.groupBy(columns, (row) => row.table);
-      const copy = (table: string, values: Readonly<Record<string, string>> = {}) => {
-        const names = (columnsByTable.get(table) ?? []).map((row) => row.column);
+      const readColumns = (schema: "main" | "staged") =>
+        sql<{ readonly table: string; readonly column: string }>`
+          SELECT m.name AS "table", c.name AS "column"
+          FROM ${sql(schema)}.sqlite_master m, pragma_table_info(m.name, ${schema}) c
+          WHERE m.type = 'table'
+        `.pipe(
+          Effect.map(
+            (rows) =>
+              new Map(
+                [...Map.groupBy(rows, (row) => row.table)].map(
+                  ([table, columns]) => [table, columns.map((row) => `"${row.column}"`)] as const,
+                ),
+              ),
+          ),
+        );
+      const mainColumns = yield* readColumns("main");
+      const stagedColumns = yield* readColumns("staged");
+      const copyChatTable = (table: string, columns: ReadonlyArray<string>) => {
+        const names = columns.join(", ");
+        // Into an empty table SQLite copies this form page by page, finished indexes included.
+        return stagedColumns.get(table)?.join(", ") === names
+          ? sql.unsafe(`INSERT OR IGNORE INTO main."${table}" SELECT * FROM staged."${table}"`)
+              .unprepared
+          : sql.unsafe(
+              `INSERT OR IGNORE INTO main."${table}" (${names}) SELECT ${names} FROM staged."${table}"`,
+            ).unprepared;
+      };
+      const copyChanged = (
+        table: string,
+        values: Readonly<Record<string, string>>,
+        filter: string,
+      ) => {
+        const columns = mainColumns.get(table) ?? [];
         return sql.unsafe(`
-          INSERT OR IGNORE INTO main."${table}" (${names.map((name) => `"${name}"`).join(", ")})
-          SELECT ${names.map((name) => values[name] ?? `"${name}"`).join(", ")}
-          FROM staged."${table}" WHERE ${rowFilter(table)}
+          INSERT OR IGNORE INTO main."${table}" (${columns.join(", ")})
+          SELECT ${columns.map((column) => values[column.slice(1, -1)] ?? column).join(", ")}
+          FROM staged."${table}" ${filter}
         `).unprepared;
       };
-      for (const [table, tableColumns] of columnsByTable) {
+      // One index that differs from its staged twin would keep its whole table from that.
+      const differentIndexes = yield* sql<{
+        readonly name: string;
+        readonly table: string;
+        readonly sql: string;
+      }>`
+        SELECT name, tbl_name AS "table", sql FROM main.sqlite_master AS mine
+        WHERE type = 'index' AND sql LIKE 'CREATE INDEX%' AND NOT EXISTS (
+          SELECT 1 FROM staged.sqlite_master AS theirs
+          WHERE theirs.type = 'index' AND theirs.name = mine.name AND theirs.sql = mine.sql
+        )
+      `;
+      const rebuiltIndexes: Array<string> = [];
+      for (const index of differentIndexes) {
+        if (!isChatTable(index.table)) continue;
+        if ((yield* sql`SELECT 1 FROM main.${sql(index.table)} LIMIT 1`).length > 0) continue;
+        yield* sql`DROP INDEX main.${sql(index.name)}`;
+        rebuiltIndexes.push(index.sql);
+      }
+      for (const [table, columns] of mainColumns) {
         if (!isChatTable(table)) continue;
-        if (tableColumns.some((row) => /^(?:source_)?thread_id$/.test(row.column))) {
-          yield* copy(table);
+        if (columns.some((column) => /^"(?:source_)?thread_id"$/.test(column))) {
+          yield* copyChatTable(table, columns);
         }
       }
-      yield* copy("orchestration_events", eventValues(offset));
-      yield* copy("scheduled_tasks", TASK_VALUES);
+      for (const index of rebuiltIndexes) yield* sql.unsafe(index).unprepared;
+      yield* copyChanged("orchestration_events", eventValues(offset), "");
+      yield* copyChanged("scheduled_tasks", TASK_VALUES, TASK_FILTER);
       const [tasks] = yield* sql<{ readonly count: number }>`SELECT changes() AS count`;
 
       // Reporting the whole log as pruned makes every client load the new chats from a snapshot.
@@ -181,6 +210,8 @@ const mergeOffline = Effect.fn("ChatMerge.mergeOffline")(
       yield* sql`COMMIT`;
       yield* sql`PRAGMA synchronous = NORMAL`;
       yield* sql`PRAGMA cache_size = -262144`;
+      // Tables with checked foreign keys are copied row by row.
+      yield* sql`PRAGMA foreign_keys = OFF`;
       return yield* mergeStaged(staging);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: paths.dbPath })));
   },
