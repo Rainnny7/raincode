@@ -61,6 +61,11 @@ import {
   TopStatusIcon,
   resolveThreadStatusPresentation,
 } from "./SidebarThreadRow";
+import {
+  SidebarGroupPinSpacer,
+  SidebarHeadingPinButton,
+  sidebarPinMiddleClickHandlers,
+} from "./SidebarPinButton";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -323,6 +328,8 @@ export function SidebarThreadGroup(props: {
     : null;
   const pullRequestCount = threadGroupPullRequestCount(members);
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
+  // Same rule as Pin group in the menu.
+  const togglePin = props.canPin && !settled && !snoozed ? () => props.onPin(id) : null;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
@@ -390,6 +397,7 @@ export function SidebarThreadGroup(props: {
         }
         aria-expanded={!collapsed}
         onClick={props.onToggle}
+        {...sidebarPinMiddleClickHandlers(togglePin)}
         className={cn(
           // The count ends where the rows' status icons end. A touch screen shows the menu button beside it.
           "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md ps-1.5 pe-2.5 any-pointer-coarse:pe-9 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -434,6 +442,7 @@ export function SidebarThreadGroup(props: {
             <span className="sr-only">{gt`Pull requests: ${{ count: pullRequestLabel }}`}</span>
           </span>
         ) : null}
+        {togglePin ? <SidebarGroupPinSpacer menuOpen={menuOpen} /> : null}
         <span
           className={cn(
             "flex min-w-3 justify-center text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
@@ -473,6 +482,14 @@ export function SidebarThreadGroup(props: {
             menuOpen && "opacity-100",
           )}
         >
+          {togglePin ? (
+            <SidebarHeadingPinButton
+              kind="group"
+              rowId={id}
+              pinned={section === "pinned"}
+              onToggle={togglePin}
+            />
+          ) : null}
           <MenuTrigger
             render={
               <Button

@@ -21,11 +21,8 @@ import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
-import {
-  ThreadDetailsContext,
-  ThreadDetailsUsage,
-  type ThreadDetailsUsageInput,
-} from "./ThreadDetailsUsage";
+import { ThreadDetailsContext, type ThreadDetailsUsageInput } from "./ThreadDetailsUsage";
+import { ThreadUsageLines } from "./usageLines/ThreadUsageLines";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
@@ -344,7 +341,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <ThreadDetailsTasks plan={props.taskList} compact={density !== "full"} />
             ) : null,
           usage: visible.usage ? (
-            <ThreadDetailsUsage
+            <ThreadUsageLines
               {...props.usage}
               environmentId={props.environmentId}
               cwd={props.gitCwd}

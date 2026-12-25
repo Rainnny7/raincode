@@ -3,9 +3,8 @@
  * `--now` takes the newest nightly even if today's was already taken. `--dry-run` only prints.
  * @author Braydon (Rainnny)
  */
-import * as NodeChildProcess from "node:child_process";
-
 import { gh, reportProblem } from "./github.mjs";
+import { merge, MergeConflict } from "./merge.mjs";
 import {
   UPSTREAM_REPOSITORY,
   baseTag,
@@ -22,43 +21,6 @@ const RELEASE_RETRY_SECONDS = 6 * 60 * 60;
 
 const now = process.argv.includes("--now");
 const dryRun = process.argv.includes("--dry-run");
-
-class MergeConflict extends Error {}
-
-function isAncestor(ancestor, commit) {
-  const { status } = NodeChildProcess.spawnSync("git", [
-    "merge-base",
-    "--is-ancestor",
-    ancestor,
-    commit,
-  ]);
-  if (status !== 0 && status !== 1) {
-    throw new Error(`Could not compare ${ancestor} with ${commit}.`);
-  }
-  return status === 0;
-}
-
-/** Merges without touching the working tree and returns the resulting commit. */
-function merge(commit, other, label) {
-  if (isAncestor(other, commit)) {
-    return commit;
-  }
-  const result = NodeChildProcess.spawnSync(
-    "git",
-    ["merge-tree", "--write-tree", "--name-only", "--no-messages", commit, other],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
-  const [tree, ...conflicts] = result.stdout.trim().split("\n");
-  if (result.status === 1) {
-    throw new MergeConflict(
-      `could not merge ${label}. These files conflict:\n\n${conflicts.map((file) => `- \`${file}\``).join("\n")}`,
-    );
-  }
-  if (result.status !== 0) {
-    throw new Error(`git merge-tree failed: ${result.stderr}`);
-  }
-  return git("commit-tree", tree, "-p", commit, "-p", other, "-m", `Sync ${label}`);
-}
 
 /** Lists official releases whose files are public. A tag alone can still be building. */
 function publishedUpstreamTags() {

@@ -74,6 +74,8 @@ import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeConte
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
+import { NotificationSoundSettings } from "../notificationSounds/NotificationSoundSettings";
+import { useAlertSoundDefaults } from "../notificationSounds/selection";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { managedTelemetryOffMessage, usePrimaryManagedPolicy } from "../../state/managedPolicy";
@@ -482,6 +484,7 @@ export function useSettingsRestore(onRestored?: () => void) {
   } = useTheme();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  const alertSounds = useAlertSoundDefaults();
 
   const isTextGenerationModelDirty = !Equal.equals(
     settings.textGenerationModelSelection ?? null,
@@ -536,6 +539,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
       : []),
+    ...(alertSounds.changed ? [gt`Alert sounds`] : []),
     ...(settings.sidebarProjectGroupingMode !== DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode
       ? [gt`Project Grouping`]
       : []),
@@ -615,6 +619,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.openThreadsAtLastUserMessage !==
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
+      : []),
+    ...(settings.selectionPopupEnabled !== DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled
+      ? [gt`Text selection popup`]
       : []),
     ...(settings.screenReaderAnnouncements !== DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements
       ? [gt`Screen reader announcements`]
@@ -753,6 +760,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       fileLinkOpenTarget: DEFAULT_UNIFIED_SETTINGS.fileLinkOpenTarget,
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+      selectionPopupEnabled: DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
@@ -811,6 +819,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       pullRequestLinksOpenInApp: DEFAULT_UNIFIED_SETTINGS.pullRequestLinksOpenInApp,
       enableAgentBrowserAccess: DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess,
     });
+    alertSounds.restore();
     setHiddenNavigationEntries([]);
     setResizeImageAttachments(DEFAULT_RESIZE_IMAGE_ATTACHMENTS);
     onRestored?.();
@@ -893,6 +902,7 @@ export function GeneralSettingsPanel() {
       <T3ImportSettingsSection />
       <SettingsSection id="notifications" title={gt`Notifications`}>
         <NotificationSettings />
+        <NotificationSoundSettings />
         <SettingsRow
           {...setting("notifications-only-when-needed")}
           description={<T>Approvals, questions and failures. Finished turns stay quiet.</T>}
@@ -1655,6 +1665,31 @@ export function ChatSettingsPanel() {
 
       <SettingsSection id="activity" title={gt`Activity`}>
         <ToolCallVisibilityRow />
+        <SettingsRow
+          {...setting("selection-popup")}
+          description={gt`Show actions such as Cite next to text you select in a reply or file. The Cite keyboard shortcut still works when this is off.`}
+          resetAction={
+            settings.selectionPopupEnabled !== DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset text selection popup to default`}
+                onClick={() =>
+                  updateSettings({
+                    selectionPopupEnabled: DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.selectionPopupEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ selectionPopupEnabled: Boolean(checked) })
+              }
+              aria-label={gt`Text selection popup`}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection id="screen-reader" title={gt`Screen reader`}>

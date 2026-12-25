@@ -214,7 +214,9 @@ export function observeSelectionActions({
     if (isActionTarget(event.target) && event.key !== "Escape") return;
     if (event.key === "Escape") {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-      if (getActionElement?.()) {
+      // A hidden toolbar has nothing on screen for Escape to close.
+      const actionElement = getActionElement?.();
+      if (actionElement && !actionElement.hidden) {
         event.preventDefault();
         event.stopPropagation();
       }

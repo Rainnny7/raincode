@@ -4,6 +4,9 @@ import { msg, type Msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
+import { loadAlertBuffer, preloadAlertSounds } from "./components/notificationSounds/playback";
+
+export const DEFAULT_ALERT_SOUND_URLS = { completion: completionUrl, input: inputUrl };
 
 type NotificationMode = ClientSettings["notificationMode"];
 export const NOTIFICATION_MODE_LABELS = {
@@ -110,9 +113,7 @@ export function unlockNotificationAudio() {
   void audioContext.resume().catch(() => undefined);
   if (!firstUnlock) return;
   // Fetch and decode during interaction so the first alert is ready when the thread finishes.
-  for (const url of [completionUrl, inputUrl]) {
-    void loadNotificationBuffer(audioContext, url).catch(() => undefined);
-  }
+  preloadAlertSounds(audioContext, DEFAULT_ALERT_SOUND_URLS, loadNotificationBuffer);
 }
 
 export async function playNotificationSound(
@@ -123,8 +124,8 @@ export async function playNotificationSound(
   const context = audioContext;
   const url = kind === "completion" ? completionUrl : inputUrl;
   try {
-    const decoded = await loadNotificationBuffer(context, url);
-    if (!shouldPlay() || context.state !== "running") return;
+    const decoded = await loadAlertBuffer(context, kind, url, loadNotificationBuffer);
+    if (!decoded || !shouldPlay() || context.state !== "running") return;
     // Coalesce same-sound bursts after decode to avoid clipping; input and completion alerts keep separate slots.
     if (context.currentTime < (playingUntil.get(url) ?? 0)) return;
     const source = context.createBufferSource();

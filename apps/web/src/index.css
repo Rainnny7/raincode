@@ -2670,6 +2670,16 @@ code {
   --html-preview-max-width: 100%;
 }
 
+/* Text selection popup setting, for the menu upstream draws beside an HTML preview's frame. The Cite
+   shortcut focuses that menu and clicks its button, so it stays focusable instead of display: none. */
+:root[data-selection-popup="off"] iframe + [role="toolbar"] {
+  opacity: 0;
+  pointer-events: none;
+}
+:root[data-selection-popup="off"] iframe + [role="toolbar"] > * {
+  visibility: hidden;
+}
+
 :root[data-diff-color-scheme="blue-orange"] {
   --diff-addition: light-dark(var(--color-blue-600), var(--color-blue-400));
   --diff-deletion: light-dark(var(--color-orange-600), var(--color-orange-400));

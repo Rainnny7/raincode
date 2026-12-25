@@ -18,6 +18,8 @@ import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
+import { ALERT_SOUND_SEARCH_ITEMS } from "../notificationSounds/search";
+import { THEME_GALLERY_SEARCH_ITEMS } from "../themeGallery/search";
 
 export type SettingsPath =
   | "/settings/projects"
@@ -600,6 +602,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "selection-popup",
+    title: msg("Text selection popup"),
+    to: "/settings/chat",
+    searchTerms: [msg("highlight select floating toolbar cite quote side chat read aloud")],
+  },
+  {
     id: "tool-call-visibility",
     title: msg("Tool calls in chat"),
     to: "/settings/chat",
@@ -864,6 +872,8 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
+  ...ALERT_SOUND_SEARCH_ITEMS,
+  ...THEME_GALLERY_SEARCH_ITEMS,
   {
     id: "notifications-only-when-needed",
     title: msg("Only when a thread needs you"),
