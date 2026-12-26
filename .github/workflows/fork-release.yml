@@ -67,7 +67,8 @@ jobs:
           PULL_NOTES: ${{ steps.pulls.outputs.notes }}
         run: node fork/release-info.mjs "$GITHUB_REF_NAME"
 
-      # The workflows go too: pushing the release tag would otherwise start the official ones.
+      # The workflows go too: pushing the release tag would otherwise start the official ones. The
+      # commit skips the pre-commit hook, because branding leaves unused imports in official files.
       - name: Push branded source
         id: build
         env:
@@ -80,7 +81,7 @@ jobs:
           git add --all
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "Rain Code $TAG" --message "Built-from: $BUILT_FROM"
+            commit --no-verify --quiet --message "Rain Code $TAG" --message "Built-from: $BUILT_FROM"
           git push --force origin "HEAD:refs/heads/build/$GITHUB_REF_NAME"
           echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
