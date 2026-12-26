@@ -12,6 +12,7 @@ import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type {
   OrchestrationV2Command,
+  OrchestrationV2DelegatedFrom,
   OrchestrationV2LinkedSender,
   OrchestrationV2Notification,
   OrchestrationV2RemoteTaskChild,
@@ -174,6 +175,8 @@ export const Thread = {
         OrchestrationV2Command,
         { type: "thread.create" }
       >["importedNativeThread"];
+      /** Makes the thread a task delegated from a linked environment. */
+      readonly delegatedFrom?: OrchestrationV2DelegatedFrom;
     } = {},
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
@@ -194,6 +197,12 @@ export const Thread = {
         ...(options.importedNativeThread === undefined
           ? {}
           : { importedNativeThread: options.importedNativeThread }),
+        ...(options.delegatedFrom === undefined
+          ? {}
+          : {
+              linkOrigin: { sessionId: "link-session", label: "Linked environment" },
+              delegatedFrom: options.delegatedFrom,
+            }),
         createdBy: "user",
         creationSource: "web",
       }),
