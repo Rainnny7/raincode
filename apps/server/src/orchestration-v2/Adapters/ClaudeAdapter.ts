@@ -6666,7 +6666,7 @@ type ClaudeApprovalResponse = {
 /** `feedback` in place of answers tells Claude why the question ends unanswered. */
 type ClaudeUserInputResponse = Pick<
   ProviderAdapter.ProviderAdapterRuntimeRequestResponseInput,
-  "answers" | "feedback"
+  "answers" | "feedback" | "notesByQuestionId"
 >;
 
 type PendingClaudeRuntimeRequest =
@@ -6726,6 +6726,19 @@ function claudeUserInputQuestions(input: unknown): ReadonlyArray<OrchestrationV2
       },
     ];
   });
+}
+
+function claudeSdkUserInputAnnotations(
+  notesByQuestionId: ClaudeUserInputResponse["notesByQuestionId"],
+): Pick<AskUserQuestionInput, "annotations"> {
+  const notes = Object.entries(notesByQuestionId ?? {});
+  return notes.length === 0
+    ? {}
+    : {
+        annotations: Object.fromEntries(
+          notes.map(([question, note]) => [question, { notes: note }]),
+        ),
+      };
 }
 
 function claudeSdkUserInputAnswers(
@@ -15828,7 +15841,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
 
           if (toolName === "AskUserQuestion") {
-            const questions = claudeUserInputQuestions(nativeToolInput);
+            const questions = claudeUserInputQuestions(nativeToolInput).map((question) =>
+              options?.startToolCall !== false && question.options.length > 0
+                ? { ...question, supportsNote: true }
+                : question,
+            );
             const artifacts = yield* buildApprovalRequestArtifacts({
               context,
               nativeItemId: nativeRequestId,
@@ -15871,7 +15888,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ],
               { concurrency: 1 },
             );
-            const { answers, feedback } = yield* awaitClaudeUserInputResponse(
+            const { answers, feedback, notesByQuestionId } = yield* awaitClaudeUserInputResponse(
               response,
               callbackOptions.signal,
             ).pipe(
@@ -15894,6 +15911,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   updatedInput: {
                     questions: toolInput.questions,
                     answers: claudeSdkUserInputAnswers(answers ?? {}),
+                    ...claudeSdkUserInputAnnotations(notesByQuestionId),
                   },
                   toolUseID: callbackOptions.toolUseID,
                 } satisfies PermissionResult);
