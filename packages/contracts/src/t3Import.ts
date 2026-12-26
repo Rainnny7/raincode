@@ -4,7 +4,9 @@
  * @author Braydon (Rainnny)
  */
 import * as Schema from "effect/Schema";
+import * as Rpc from "effect/rpc/Rpc";
 
+import { EnvironmentAuthorizationError } from "./auth.ts";
 import { NonNegativeInt, ProjectId } from "./baseSchemas.ts";
 import { ClientSettingsSchema } from "./settings.ts";
 
@@ -95,3 +97,30 @@ export class T3ImportError extends Schema.TaggedError<T3ImportError>()("T3Import
     }
   }
 }
+
+/** Spread into `WS_METHODS`. */
+export const T3_IMPORT_WS_METHODS = {
+  t3ImportInspect: "t3Import.inspect",
+  t3ImportStart: "t3Import.start",
+  t3ImportStatus: "t3Import.status",
+} as const;
+
+/** Spread into `WsRpcGroup`. */
+export const T3_IMPORT_RPCS = [
+  Rpc.make(T3_IMPORT_WS_METHODS.t3ImportInspect, {
+    payload: Schema.Struct({}),
+    success: Schema.NullOr(T3ImportInstall),
+    error: Schema.Union([T3ImportError, EnvironmentAuthorizationError]),
+  }),
+  Rpc.make(T3_IMPORT_WS_METHODS.t3ImportStart, {
+    payload: T3ImportSelection,
+    success: T3ImportStartResult,
+    error: Schema.Union([T3ImportError, EnvironmentAuthorizationError]),
+  }),
+  Rpc.make(T3_IMPORT_WS_METHODS.t3ImportStatus, {
+    payload: Schema.Struct({}),
+    success: T3ImportStatus,
+    stream: true,
+    error: EnvironmentAuthorizationError,
+  }),
+] as const;

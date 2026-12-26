@@ -54,6 +54,7 @@ import {
   createEnvironmentSubscriptionAtomFamily,
   createRuntimeCommand,
 } from "./runtime.ts";
+import { createT3ImportAtoms } from "./t3Import.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import { safeErrorLogAttributes } from "../errors/safeLog.ts";
@@ -1512,21 +1513,7 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.serverReclaimDatabaseSpace,
       concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),
-    t3ImportInstall: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:server:t3-import-install",
-      tag: WS_METHODS.t3ImportInspect,
-      idleTtlMs: 0,
-    }),
-    t3ImportStatus: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
-      label: "environment-data:server:t3-import-status",
-      tag: WS_METHODS.t3ImportStatus,
-      idleTtlMs: 0,
-    }),
-    startT3Import: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:start-t3-import",
-      tag: WS_METHODS.t3ImportStart,
-      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
-    }),
+    ...createT3ImportAtoms(runtime),
     storageCleanupReport: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:storage-cleanup-report",
       tag: WS_METHODS.serverGetStorageCleanupReport,

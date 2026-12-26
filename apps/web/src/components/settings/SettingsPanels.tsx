@@ -102,6 +102,7 @@ import {
   usePrimaryEnvironmentId,
 } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
+import { SelectionPopupRow } from "../selectionPopup/SelectionPopupRow";
 import { T3ImportSettingsSection } from "../t3Import/T3ImportSettingsSection";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
@@ -1568,31 +1569,7 @@ export function ChatSettingsPanel() {
 
       <SettingsSection id="activity" title={gt`Activity`}>
         <ToolCallVisibilityRow />
-        <SettingsRow
-          {...setting("selection-popup")}
-          description={gt`Show actions such as Cite next to text you select in a reply or file. The Cite keyboard shortcut still works when this is off.`}
-          resetAction={
-            settings.selectionPopupEnabled !== DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset text selection popup to default`}
-                onClick={() =>
-                  updateSettings({
-                    selectionPopupEnabled: DEFAULT_UNIFIED_SETTINGS.selectionPopupEnabled,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.selectionPopupEnabled}
-              onCheckedChange={(checked) =>
-                updateSettings({ selectionPopupEnabled: Boolean(checked) })
-              }
-              aria-label={gt`Text selection popup`}
-            />
-          }
-        />
+        <SelectionPopupRow />
       </SettingsSection>
 
       <SettingsSection id="screen-reader" title={gt`Screen reader`}>

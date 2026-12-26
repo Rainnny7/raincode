@@ -6,6 +6,7 @@
  */
 import { CommandId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
+  T3_IMPORT_WS_METHODS,
   T3ImportError,
   type T3ImportInstall,
   type T3ImportResult,
@@ -58,6 +59,13 @@ export class T3Import extends Context.Service<
     readonly status: Stream.Stream<T3ImportStatus>;
   }
 >()("t3/t3Import/T3Import") {}
+
+/** The move's RPC handlers, spread into the websocket handler table. */
+export const rpcHandlers = Effect.map(T3Import, (t3Import) => ({
+  [T3_IMPORT_WS_METHODS.t3ImportInspect]: () => t3Import.inspect,
+  [T3_IMPORT_WS_METHODS.t3ImportStart]: (selection: T3ImportSelection) => t3Import.start(selection),
+  [T3_IMPORT_WS_METHODS.t3ImportStatus]: () => t3Import.status,
+}));
 
 const decodeOutcome = Schema.decodeEffect(ChatMerge.T3ImportStatusJson);
 
