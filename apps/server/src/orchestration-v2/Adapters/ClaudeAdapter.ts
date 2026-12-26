@@ -5742,13 +5742,13 @@ export function claudeMcpElicitationAcceptance(
   return { action: "accept", content };
 }
 
-const awaitClaudeUserInputAnswers = Effect.fn("awaitClaudeUserInputAnswers")(function* (
-  answers: Deferred.Deferred<ProviderUserInputAnswers>,
+const awaitClaudeUserInputResponse = Effect.fn("awaitClaudeUserInputResponse")(function* (
+  response: Deferred.Deferred<ClaudeUserInputResponse>,
   signal: AbortSignal,
 ) {
   return yield* Effect.raceFirst(
-    Deferred.await(answers),
-    awaitAbort(signal).pipe(Effect.as<ProviderUserInputAnswers>({})),
+    Deferred.await(response),
+    awaitAbort(signal).pipe(Effect.as<ClaudeUserInputResponse>({})),
   );
 });
 
@@ -6677,6 +6677,12 @@ type ClaudeApprovalResponse = {
   readonly feedback?: string;
 };
 
+/** `feedback` in place of answers tells Claude why the question ends unanswered. */
+type ClaudeUserInputResponse = Pick<
+  ProviderAdapter.ProviderAdapterRuntimeRequestResponseInput,
+  "answers" | "feedback"
+>;
+
 type PendingClaudeRuntimeRequest =
   | {
       readonly type: "approval";
@@ -6685,7 +6691,7 @@ type PendingClaudeRuntimeRequest =
     }
   | {
       readonly type: "user_input";
-      readonly answers: Deferred.Deferred<ProviderUserInputAnswers, never>;
+      readonly response: Deferred.Deferred<ClaudeUserInputResponse, never>;
     };
 
 function claudeUserInputQuestions(input: unknown): ReadonlyArray<OrchestrationV2UserInputQuestion> {
@@ -11319,6 +11325,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           readonly presentation?: ReturnType<typeof claudeApprovalPresentation>;
 
           readonly questions?: ReadonlyArray<OrchestrationV2UserInputQuestion>;
+          readonly releasable?: boolean;
         }) {
           const createdAt = yield* DateTime.now;
           const requestId = yield* idAllocator.allocate.runtimeRequest({
@@ -11387,6 +11394,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ...(input.questions === undefined && input.requestKind !== "mcp-elicitation"
                 ? { supportsFeedback: true }
                 : {}),
+              ...(input.releasable === true ? { releasable: true } : {}),
             },
             createdAt,
             resolvedAt: null,
@@ -15846,13 +15854,15 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 : {}),
               requestKind: "user_input",
               questions,
+              // The resume dialog is a control request: a later message cannot answer it.
+              releasable: options?.startToolCall !== false,
             });
-            const answers = yield* Deferred.make<ProviderUserInputAnswers, never>();
+            const response = yield* Deferred.make<ClaudeUserInputResponse, never>();
             yield* Ref.update(pendingRuntimeRequests, (current) => {
               const updated = new Map(current);
               updated.set(String(artifacts.request.id), {
                 type: "user_input",
-                answers,
+                response,
               });
               return updated;
             });
@@ -15876,8 +15886,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ],
               { concurrency: 1 },
             );
-            const resolvedAnswers = yield* awaitClaudeUserInputAnswers(
-              answers,
+            const { answers, feedback } = yield* awaitClaudeUserInputResponse(
+              response,
               callbackOptions.signal,
             ).pipe(
               Effect.ensuring(
@@ -15888,17 +15898,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 }),
               ),
             );
-            if (!(yield* Deferred.isDone(answers))) yield* cancelWithdrawnRequest(artifacts);
-            return callbackOptions.signal.aborted
+            if (!(yield* Deferred.isDone(response))) yield* cancelWithdrawnRequest(artifacts);
+            return callbackOptions.signal.aborted || feedback !== undefined
               ? ({
                   behavior: "deny",
-                  message: "User cancelled tool execution.",
+                  message: feedback ?? "User cancelled tool execution.",
                 } satisfies PermissionResult)
               : ({
                   behavior: "allow",
                   updatedInput: {
                     questions: toolInput.questions,
-                    answers: claudeSdkUserInputAnswers(resolvedAnswers),
+                    answers: claudeSdkUserInputAnswers(answers ?? {}),
                   },
                   toolUseID: callbackOptions.toolUseID,
                 } satisfies PermissionResult);
@@ -19417,7 +19427,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 });
               }
               if (pending.type === "user_input") {
-                yield* Deferred.succeed(pending.answers, requestInput.answers ?? {});
+                yield* Deferred.succeed(pending.response, requestInput);
                 return;
               }
               if (requestInput.decision === undefined) {
