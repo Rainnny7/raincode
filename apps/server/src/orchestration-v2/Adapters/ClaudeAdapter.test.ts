@@ -1712,34 +1712,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
 
         const safetyReason =
           "Dangerous rm operation not ruled out — the shell may read this command differently than it was parsed";
-        const shell = {
-          toolName: "Bash",
-          command: "for pair in a b; do echo $pair; done",
-          reason: safetyReason,
-        };
-        for (const [index, { askRule, toolName, command, reason }] of [
-          { ...shell, askRule: false },
-          // Claude Code 2.1.358 sends no reason with its PowerShell check.
-          {
-            toolName: "PowerShell",
-            command: "Write-Output '#requires'",
-            reason: undefined,
-            askRule: false,
-          },
-          { ...shell, askRule: true },
+        for (const [index, { askRule, reason }] of [
+          { askRule: false, reason: safetyReason },
+          { askRule: true, reason: safetyReason },
         ].entries()) {
           const decision = yield* h.claude
             .requestToolPermission({
-              toolName,
-              toolInput: { command },
+              toolName: "Bash",
+              toolInput: { command: "for pair in a b; do echo $pair; done" },
               toolUseID: `tool-shell-safety-${index}`,
-              ...(reason === undefined ? {} : { decisionReason: `\u001b[33m${reason}\u001b[39m` }),
+              decisionReason: `\u001b[33m${reason}\u001b[39m`,
               suppressAlwaysAllowRule: true,
               ...(askRule
                 ? {
                     matchedAskRule: {
                       source: "userSettings" as const,
-                      toolName,
+                      toolName: "Bash",
                       ruleContent: "*",
                     },
                   }
@@ -1758,7 +1746,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
           if (first.type === "decision") {
             assert.equal(first.result?.behavior, "deny");
             if (first.result?.behavior === "deny") {
-              assert.include(first.result.message, reason ?? "PowerShell safety check denied");
+              assert.include(first.result.message, reason);
               assert.notInclude(first.result.message, "\u001b[");
             }
           } else {

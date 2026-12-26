@@ -5,7 +5,7 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   restoreEarlyLinuxDeviceScaleFactor,
   resolveEarlyLinuxPasswordStorePreference,
-  resolveDisableFeaturesSwitch,
+  resolveLinuxDisableFeaturesSwitch,
 } from "./DesktopEarlyElectronStartup.ts";
 
 describe("DesktopEarlyElectronStartup", () => {
@@ -38,7 +38,7 @@ describe("DesktopEarlyElectronStartup", () => {
     assert.equal(preference, "auto");
   });
 
-  describe("resolveDisableFeaturesSwitch", () => {
+  describe("resolveLinuxDisableFeaturesSwitch", () => {
     const hyprland = { XDG_CURRENT_DESKTOP: "Hyprland", XDG_SESSION_TYPE: "wayland" };
     const releaseCommits: Record<string, string> = {
       "0.48.0": "5ee35f914f921e5696030698e74fb5566a804768",
@@ -57,7 +57,6 @@ describe("DesktopEarlyElectronStartup", () => {
           ...overrides,
         });
     const brokenHyprland = {
-      platform: "linux" as const,
       env: hyprland,
       ozonePlatform: "wayland",
       enableFeatures: null,
@@ -67,27 +66,24 @@ describe("DesktopEarlyElectronStartup", () => {
 
     it.each(["0.48.0"])("disables the color manager on Hyprland %s", (version) => {
       assert.equal(
-        resolveDisableFeaturesSwitch({
+        resolveLinuxDisableFeaturesSwitch({
           ...brokenHyprland,
           readHyprctlVersionJson: hyprctlVersion(version),
         }),
-        "WebRtcAllowInputVolumeAdjustment,FontDataServiceLinux,WaylandWpColorManagerV1",
+        "FontDataServiceLinux,WaylandWpColorManagerV1",
       );
     });
 
     it("disables the font data service on every Linux session, keeping the user's list", () => {
       const session = { ...brokenHyprland, env: {}, ozonePlatform: "x11" };
+      assert.equal(resolveLinuxDisableFeaturesSwitch(session), "FontDataServiceLinux");
       assert.equal(
-        resolveDisableFeaturesSwitch(session),
-        "WebRtcAllowInputVolumeAdjustment,FontDataServiceLinux",
+        resolveLinuxDisableFeaturesSwitch({ ...session, disableFeatures: "Foo" }),
+        "Foo,FontDataServiceLinux",
       );
       assert.equal(
-        resolveDisableFeaturesSwitch({ ...session, disableFeatures: "Foo" }),
-        "Foo,WebRtcAllowInputVolumeAdjustment,FontDataServiceLinux",
-      );
-      assert.equal(
-        resolveDisableFeaturesSwitch({ ...session, enableFeatures: "FontDataServiceLinux" }),
-        "WebRtcAllowInputVolumeAdjustment",
+        resolveLinuxDisableFeaturesSwitch({ ...session, enableFeatures: "FontDataServiceLinux" }),
+        null,
       );
     });
   });
