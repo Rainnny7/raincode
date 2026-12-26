@@ -13,7 +13,7 @@ The app updates itself from this fork, and **Settings** switches it between stab
 
 ## What's different
 
-Changes that come from a T3 Code pull request link to it. Most need code that only the official nightly has so far.
+Changes that come from a T3 Code pull request link to it. Most need code that only the official nightly has so far. One that stops fitting is left out until it is updated, and the notes of each release say so.
 
 ### Stable and nightly
 
@@ -42,7 +42,6 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 - An unanswered Claude question no longer blocks queued messages ([#64710](https://github.com/pingdotgg/t3code/pull/64710)).
 - A parent agent hears when its delegated task waits for an approval ([#65061](https://github.com/pingdotgg/t3code/pull/65061)).
 - Every subagent request alerts you, not only the first ([#64717](https://github.com/pingdotgg/t3code/pull/64717)).
-- Agents started by a Claude background agent show up right away ([#64577](https://github.com/pingdotgg/t3code/pull/64577)).
 
 **Speed**
 
@@ -57,32 +56,31 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 
 ## Branches
 
-| Branch    | Contents                                                       |
-| --------- | -------------------------------------------------------------- |
-| `stable`  | The newest official stable release plus the changes here       |
-| `nightly` | An official nightly, updated once a day, plus all of `stable`  |
-| `build/*` | Generated for each build. Overwritten every time, do not edit. |
+| Branch    | Contents                                                                        |
+| --------- | ------------------------------------------------------------------------------- |
+| `stable`  | The newest official stable release plus this fork's own changes                 |
+| `nightly` | An official nightly, updated once a day, plus all of `stable`                   |
+| `pr/*`    | One official pull request each, added to the builds that `fork/pulls.json` says |
+| `build/*` | Generated for each build. Overwritten every time, do not edit.                  |
 
 ## Making a change
 
 Commit it to `stable` and push, and add it to the list above. Within the hour the sync merges it into `nightly` and releases both. To skip the wait, run [Fork sync](https://github.com/Rainnny7/raincode/actions/workflows/fork-sync.yml) by hand.
 
-## When a sync conflicts
+Keep new code in its own files, and hook it into an official file with as few lines as possible. Fewer changed official lines means fewer conflicts.
 
-The branch stays on its last working version and an issue lists the files. To fix it, merge the release by hand and push:
+## When something does not fit
 
-```sh
-git fetch https://github.com/pingdotgg/t3code.git tag v1.2.3 --no-tags
-git switch stable
-git merge v1.2.3
-git push origin stable
-```
+Nothing blocks the rest. An issue is opened for each case, and it closes by itself once fixed:
 
-For `nightly`, merge the nightly tag into `nightly`, then `stable` into `nightly`.
+- **An official release conflicts**: the branch stays on the newest version that merges. Your own changes still ship.
+- **An official pull request does not fit**: the build leaves it out and ships everything else. It is dropped for good once an official release has it.
+
+Point an agent at the issue. It links to [the guide](../fork/AGENTS.md), which has the steps.
 
 ## How it works
 
-- [`fork-sync.yml`](workflows/fork-sync.yml) runs [`fork/sync.mjs`](../fork/sync.mjs) every hour.
-- [`fork-release.yml`](workflows/fork-release.yml) checks, builds and publishes one branch.
+- [`fork-sync.yml`](workflows/fork-sync.yml) runs [`fork/sync.mjs`](../fork/sync.mjs) every hour. A new official stable is merged by way of `nightly`, which already has its conflicts solved.
+- [`fork-release.yml`](workflows/fork-release.yml) builds and publishes one branch. It adds the pull requests with [`fork/add-pulls.mjs`](../fork/add-pulls.mjs), which also leaves out any that fail the checks.
 - [`fork/brand.mjs`](../fork/brand.mjs) applies the name, icons, data folder and update address during the build. The branches keep the official files, so branding never causes a conflict.
 - [`fork/versions.mjs`](../fork/versions.mjs) numbers the builds. The first build on an official release keeps its version, and later ones look like `0.1.18-fork.1`.

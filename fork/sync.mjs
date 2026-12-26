@@ -4,20 +4,24 @@
  * @author Braydon (Rainnny)
  */
 import { gh, reportProblem } from "./github.mjs";
-import { merge, MergeConflict } from "./merge.mjs";
+import { isAncestor, merge, MergeConflict } from "./merge.mjs";
+import { buildSource } from "./pulls.mjs";
 import {
+  UPSTREAM_REFS,
   UPSTREAM_REPOSITORY,
   baseTag,
   fetchUpstreamTags,
   git,
   newestTag,
-  parseTag,
+  nightliesToTry,
   releasedTags,
   upstreamRef,
 } from "./versions.mjs";
 
 // A failed release is tried again after this long, in case the cause was a download or an outage.
-const RELEASE_RETRY_SECONDS = 6 * 60 * 60;
+const RELEASE_RETRY_MILLISECONDS = 6 * 60 * 60 * 1000;
+const NIGHTLY_REF = "refs/remotes/origin/nightly";
+const GUIDE_URL = `https://github.com/${process.env.GH_REPO}/blob/stable/fork/AGENTS.md`;
 
 const now = process.argv.includes("--now");
 const dryRun = process.argv.includes("--dry-run");
@@ -34,61 +38,112 @@ function publishedUpstreamTags() {
   return [latest, ...recent.split("\n")];
 }
 
-function isNewNightlyDue(current, newest) {
-  const dateOf = (tag) => parseTag("nightly", tag)[3];
-  return now || dateOf(newest) > dateOf(current);
+/** Lists the conflicting files with the fork's changes to them, so it is clear what to keep. */
+function describeConflict(head, files) {
+  return files
+    .map((file) => {
+      const changes = git(
+        "log",
+        "--no-merges",
+        "--format=%s",
+        head,
+        "--not",
+        `--glob=${UPSTREAM_REFS}/*`,
+        "--",
+        file,
+      );
+      const list = changes.replace(/^(?=.)/gm, "  - ");
+      return `- \`${file}\`${list && `, changed here by:\n${list}`}`;
+    })
+    .join("\n");
 }
 
-/** Runs one branch's merges and returns its new head, or null when it needs a person. */
-function syncBranch(branch, mergeAll) {
-  const head = git("rev-parse", `refs/remotes/origin/${branch}`);
-  const title = `The ${branch} branch could not be synced`;
-  let synced;
-  try {
-    synced = mergeAll(head);
-  } catch (error) {
-    if (!(error instanceof MergeConflict)) {
-      throw error;
+/**
+ * Moves one branch to the first attempt that merges without conflicts and returns its head. Reports
+ * the first conflict, even when a later attempt works.
+ */
+function syncBranch(branch, head, attempts) {
+  let synced = head;
+  let problem = null;
+  for (const { label, run } of attempts) {
+    try {
+      synced = run();
+      break;
+    } catch (error) {
+      if (!(error instanceof MergeConflict)) {
+        throw error;
+      }
+      console.log(`${branch}: ${label} conflicts in ${error.files.join(", ")}`);
+      problem ??= `\`${branch}\` cannot take ${label}. These files conflict:\n\n${describeConflict(head, error.files)}\n\nUntil this is fixed, \`${branch}\` stays on an older official version. Your own changes still ship. To fix it, follow [the guide](${GUIDE_URL}#an-official-release-conflicts).`;
     }
-    const problem = `The sync ${error.message}\n\n\`${branch}\` stays on its last working version until this is merged by hand and pushed.`;
-    console.log(problem);
-    if (!dryRun) {
-      reportProblem(title, problem);
-    }
-    return null;
   }
-  console.log(`${branch}: ${head === synced ? "up to date" : `${head} -> ${synced}`}`);
+  console.log(`${branch}: ${head === synced ? "no changes" : `${head} -> ${synced}`}`);
+  if (problem) {
+    console.log(problem);
+  }
   if (!dryRun) {
     if (head !== synced) {
       git("push", "origin", `${synced}:refs/heads/${branch}`);
     }
-    reportProblem(title, null);
+    reportProblem(`The ${branch} branch could not be synced`, problem);
   }
   return synced;
 }
 
-/** Starts a release unless this exact commit is already released or was tried recently. */
-function releaseIfNeeded(branch, head) {
-  const tag = newestTag(branch, releasedTags());
-  const [releasedFrom, attemptedFrom] = [
-    tag && `refs/tags/${tag}`,
-    `refs/heads/build/${branch}`,
-  ].map((ref) => {
-    if (!ref || !git("ls-remote", "origin", ref)) {
-      return undefined;
+/**
+ * Merges an official stable release by way of `nightly`. Official stables start out as nightlies,
+ * so `nightly` has already solved the conflicts up to there. Returns null when it has not.
+ */
+function mergeThroughNightly(head, official, label) {
+  const commits = git(
+    "rev-list",
+    "--first-parent",
+    NIGHTLY_REF,
+    "--not",
+    head,
+    `--glob=${UPSTREAM_REFS}/*`,
+  );
+  const start = commits
+    .split("\n")
+    .filter(Boolean)
+    .find((commit) => isAncestor(upstreamRef(baseTag("nightly", commit)), official));
+  // Before pulls.json, `nightly` had the pull requests themselves, which must not reach `stable`.
+  if (!start || !git("ls-tree", "--name-only", start, "fork/pulls.json")) {
+    return null;
+  }
+  try {
+    return merge(merge(start, official, label), head, "stable");
+  } catch (error) {
+    if (error instanceof MergeConflict) {
+      return null;
     }
-    git("fetch", "--quiet", "--no-tags", "--filter=blob:none", "origin", ref);
-    const [parent, time] = git("log", "-1", "--format=%P %ct", "FETCH_HEAD").split(" ");
-    return { parent, time: Number(time) };
-  });
-  const attemptedRecently =
-    attemptedFrom?.parent === head &&
-    Date.now() / 1000 - attemptedFrom.time < RELEASE_RETRY_SECONDS;
-  if (releasedFrom?.parent === head || attemptedRecently) {
-    console.log(`${branch}: no release needed`);
+    throw error;
+  }
+}
+
+/** Starts a release unless the newest one has the same contents or just failed on this commit. */
+function releaseIfNeeded(branch, head) {
+  const source = buildSource(branch, head);
+  const tag = newestTag(branch, releasedTags());
+  if (tag) {
+    git("fetch", "--quiet", "--no-tags", "--filter=blob:none", "origin", `refs/tags/${tag}`);
+    const format = "--format=%(trailers:key=Built-from,valueonly)";
+    if (git("log", "-1", format, "FETCH_HEAD") === source) {
+      console.log(`${branch}: no release needed`);
+      return;
+    }
+  }
+  const filter = ["--workflow", "fork-release.yml", "--branch", branch, "--limit", "1"];
+  const [run] = JSON.parse(gh("run", "list", ...filter, "--json", "headSha,createdAt,conclusion"));
+  if (
+    run?.headSha === head &&
+    run.conclusion !== "success" &&
+    Date.now() - Date.parse(run.createdAt) < RELEASE_RETRY_MILLISECONDS
+  ) {
+    console.log(`${branch}: a release is running or failed recently`);
     return;
   }
-  console.log(`${branch}: starting a release`);
+  console.log(`${branch}: starting a release of ${source}`);
   if (!dryRun) {
     gh("workflow", "run", "fork-release.yml", "--ref", branch);
   }
@@ -120,23 +175,28 @@ disableUpstreamWorkflows();
 fetchUpstreamTags();
 const published = publishedUpstreamTags();
 
-const stableHead = syncBranch("stable", (head) => {
-  const newest = newestTag("stable", published);
-  return merge(head, upstreamRef(newest), newest);
-});
-const nightlyHead = syncBranch("nightly", (head) => {
-  const newest = newestTag("nightly", published);
-  const official = isNewNightlyDue(baseTag("nightly", head), newest)
-    ? merge(head, upstreamRef(newest), newest)
-    : head;
-  return merge(official, stableHead ?? "refs/remotes/origin/stable", "stable");
-});
+const stable = git("rev-parse", "refs/remotes/origin/stable");
+const newestStable = newestTag("stable", published);
+const officialStable = upstreamRef(newestStable);
+const stableHead = syncBranch("stable", stable, [
+  {
+    label: newestStable,
+    run: () =>
+      isAncestor(officialStable, stable)
+        ? stable
+        : (mergeThroughNightly(stable, officialStable, newestStable) ??
+          merge(stable, officialStable, newestStable)),
+  },
+]);
 
-for (const [branch, head] of [
-  ["stable", stableHead],
-  ["nightly", nightlyHead],
-]) {
-  if (head) {
-    releaseIfNeeded(branch, head);
-  }
-}
+const nightly = git("rev-parse", NIGHTLY_REF);
+const nightlyHead = syncBranch("nightly", nightly, [
+  ...nightliesToTry(baseTag("nightly", nightly), published, now).map((tag) => ({
+    label: tag,
+    run: () => merge(merge(nightly, upstreamRef(tag), tag), stableHead, "stable"),
+  })),
+  { label: "`stable`", run: () => merge(nightly, stableHead, "stable") },
+]);
+
+releaseIfNeeded("stable", stableHead);
+releaseIfNeeded("nightly", nightlyHead);

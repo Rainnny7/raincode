@@ -1,13 +1,15 @@
 /**
  * Works out what the release workflow is about to build and writes it to GITHUB_OUTPUT.
  *
- * Usage: node fork/release-info.mjs <stable|nightly>
+ * Usage: node fork/release-info.mjs <stable|nightly>, after fork/add-pulls.mjs, which passes on
+ * SOURCE (the branch's own commit) and PULL_NOTES.
  *
  * @author Braydon (Rainnny)
  */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { writeOutputs } from "./github.mjs";
 import {
   UPSTREAM_REPOSITORY,
   baseTag,
@@ -46,11 +48,16 @@ const readPublicConfig = (name) => {
   return value;
 };
 
+// Upkeep, and official pull requests that were once committed here, are not changes of this fork.
 const changes = git(
   "log",
   "--no-merges",
   "--format=- %s",
-  `${upstreamRef(base)}..HEAD`,
+  "--extended-regexp",
+  "--invert-grep",
+  "--grep=^(Revert|chore|refactor|style)",
+  `--grep=${UPSTREAM_REPOSITORY}#`,
+  `${upstreamRef(base)}..${process.env.SOURCE}`,
   "--",
   ".",
   ":(exclude)fork",
@@ -59,9 +66,12 @@ const changes = git(
 const notes = [
   `Unofficial build of [T3 Code ${base}](https://github.com/${UPSTREAM_REPOSITORY}/releases/tag/${base}), not affiliated with T3 Tools.`,
   `Changes in this fork:\n\n${changes || "None."}`,
-].join("\n\n");
+  process.env.PULL_NOTES,
+]
+  .filter(Boolean)
+  .join("\n\n");
 
-const outputs = {
+writeOutputs({
   tag,
   version: tag.slice(1),
   database_migration: databaseMigration,
@@ -70,12 +80,5 @@ const outputs = {
   clerk_cli_oauth_client_id: readPublicConfig("T3CODE_CLERK_CLI_OAUTH_CLIENT_ID"),
   relay_url: readPublicConfig("T3CODE_RELAY_URL"),
   notes,
-};
-for (const [name, value] of Object.entries(outputs)) {
-  const delimiter = `END_${crypto.randomUUID()}`;
-  NodeFS.appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    `${name}<<${delimiter}\n${value}\n${delimiter}\n`,
-  );
-}
+});
 console.log(`Building ${tag} from ${base}.`);

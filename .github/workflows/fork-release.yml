@@ -1,8 +1,8 @@
 name: Fork release
 
 # Builds and publishes Rain Code from the `stable` or `nightly` branch. fork/sync.mjs starts it.
-# The branding is committed to a throwaway `build/<channel>` branch, so the source branches keep
-# merging cleanly with official releases.
+# The pull requests in fork/pulls.json and the branding are committed to a throwaway
+# `build/<channel>` branch, so the source branches keep merging cleanly with official releases.
 
 on:
   workflow_dispatch:
@@ -18,12 +18,14 @@ jobs:
     name: Prepare
     if: github.ref_name == 'stable' || github.ref_name == 'nightly'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Usually five minutes, but each pull request that breaks the checks adds about twenty.
+    timeout-minutes: 300
     outputs:
       ref: ${{ steps.build.outputs.ref }}
       tag: ${{ steps.info.outputs.tag }}
       version: ${{ steps.info.outputs.version }}
       notes: ${{ steps.info.outputs.notes }}
+      left_out: ${{ steps.pulls.outputs.left_out }}
       database_migration: ${{ steps.info.outputs.database_migration }}
       clerk_publishable_key: ${{ steps.info.outputs.clerk_publishable_key }}
       clerk_jwt_template: ${{ steps.info.outputs.clerk_jwt_template }}
@@ -42,8 +44,27 @@ jobs:
             !/.repos/
           ssh-key: ${{ secrets.FORK_DEPLOY_KEY }}
 
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
+
+      # Leaves out the ones that conflict or fail the checks. A merge without conflicts can still be
+      # wrong, for example when an official release renames something a change here uses.
+      - name: Add pull requests and check
+        id: pulls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node fork/add-pulls.mjs "$GITHUB_REF_NAME" --build
+
       - name: Resolve release
         id: info
+        env:
+          SOURCE: ${{ steps.pulls.outputs.source }}
+          PULL_NOTES: ${{ steps.pulls.outputs.notes }}
         run: node fork/release-info.mjs "$GITHUB_REF_NAME"
 
       # The workflows go too: pushing the release tag would otherwise start the official ones.
@@ -51,6 +72,7 @@ jobs:
         id: build
         env:
           TAG: ${{ steps.info.outputs.tag }}
+          BUILT_FROM: ${{ steps.pulls.outputs.built_from }}
         run: |
           set -euo pipefail
           node fork/brand.mjs source "$GITHUB_REPOSITORY"
@@ -58,41 +80,9 @@ jobs:
           git add --all
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "Rain Code $TAG"
+            commit --quiet --message "Rain Code $TAG" --message "Built-from: $BUILT_FROM"
           git push --force origin "HEAD:refs/heads/build/$GITHUB_REF_NAME"
           echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-  # A merge without conflicts can still be wrong, for example when an official release renames
-  # something a change here uses. The app/ tests cover the desktop files the fork changes.
-  check:
-    name: Check
-    needs: [prepare]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        shell: bash
-        env:
-          CHECKOUT_REF: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          git init --quiet .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          git fetch --quiet --no-tags --depth=1 origin "$CHECKOUT_REF"
-          git sparse-checkout set --no-cone '/*' '!/.repos/'
-          git checkout --quiet --detach FETCH_HEAD
-
-      - name: Setup dependencies
-        uses: ./.github/actions/setup-ci-deps
-
-      - name: Ensure Electron runtime is installed
-        run: vp run --filter @t3tools/desktop ensure:electron
-
-      - name: Check
-        run: vp run check
-
-      - name: Test
-        run: vp test run fork apps/desktop/src/app
 
   bundle:
     name: Bundle
@@ -201,7 +191,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [prepare, check, linux, windows]
+    needs: [prepare, linux, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -288,7 +278,7 @@ jobs:
 
   report:
     name: Report
-    needs: [prepare, check, bundle, linux, windows, publish]
+    needs: [prepare, bundle, linux, windows, publish]
     if: ${{ !cancelled() && needs.prepare.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -305,7 +295,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PREPARED: ${{ needs.prepare.result == 'success' }}
           PUBLISHED: ${{ needs.publish.result == 'success' }}
+          LEFT_OUT: ${{ needs.prepare.outputs.left_out }}
         run: |
           node --input-type=module --eval '
             import { reportProblem } from "./fork/github.mjs";
@@ -317,4 +309,13 @@ jobs:
                 ? null
                 : `The last ${GITHUB_REF_NAME} build did not finish: ${run}\n\nInstalled apps stay on the previous version. The sync tries again every six hours.`,
             );
+            if (process.env.PREPARED === "true") {
+              const guide = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/stable/fork/AGENTS.md`;
+              reportProblem(
+                `Pull requests left out of ${GITHUB_REF_NAME}`,
+                process.env.LEFT_OUT
+                  ? `These official pull requests do not fit the newest ${GITHUB_REF_NAME}, so it is built without them.\n\n${process.env.LEFT_OUT}\n\nTo fix them, follow [the guide](${guide}#a-pull-request-is-left-out).`
+                  : null,
+              );
+            }
           '

@@ -7,7 +7,8 @@ import * as NodeChildProcess from "node:child_process";
 
 export const UPSTREAM_REPOSITORY = "pingdotgg/t3code";
 
-const UPSTREAM_REFS = "refs/upstream";
+/** Where the official release tags are fetched to. */
+export const UPSTREAM_REFS = "refs/upstream";
 const STABLE_TAG = /^v(\d+)\.(\d+)\.(\d+)(?:-fork\.(\d+))?$/;
 const NIGHTLY_TAG = /^v(\d+)\.(\d+)\.(\d+)-nightly\.(\d{8})\.(\d+)$/;
 
@@ -42,6 +43,27 @@ export function newestTag(channel, tags) {
     .filter((tag) => parseTag(channel, tag))
     .sort((left, right) => compareParts(parseTag(channel, left), parseTag(channel, right)))
     .at(-1);
+}
+
+/**
+ * Lists the official nightlies to move to, best first: the newest, then the last one of each
+ * earlier day in case the newer ones conflict. Empty once today's was taken, unless `now` is set.
+ */
+export function nightliesToTry(current, published, now) {
+  const [, , , currentDate] = parseTag("nightly", current);
+  const lastOfDay = new Map();
+  for (const tag of published) {
+    const date = parseTag("nightly", tag)?.[3];
+    if (date === undefined || newestTag("nightly", [tag, current]) === current) {
+      continue;
+    }
+    lastOfDay.set(date, newestTag("nightly", [tag, lastOfDay.get(date) ?? tag]));
+  }
+  const dates = [...lastOfDay.keys()].sort((left, right) => right - left);
+  if (!now && !(dates[0] > currentDate)) {
+    return [];
+  }
+  return dates.map((date) => lastOfDay.get(date));
 }
 
 /** Picks the tag for the next build, given its official base and everything already released. */

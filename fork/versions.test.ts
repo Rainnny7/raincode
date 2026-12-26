@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { newestTag, nextTag } from "./versions.mjs";
+import { newestTag, nextTag, nightliesToTry } from "./versions.mjs";
 
 describe("nextTag", () => {
   it("keeps the official version for the first build on it", () => {
@@ -29,5 +29,23 @@ describe("newestTag", () => {
       "v0.1.10",
     );
     expect(newestTag("nightly", ["v0.1.10"])).toBeUndefined();
+  });
+});
+
+describe("nightliesToTry", () => {
+  const nightly = (date: number, run: number) => `v0.1.18-nightly.202612${date}.${run}`;
+  const published = [nightly(25, 9), nightly(26, 11), nightly(26, 12), nightly(27, 14), "v0.1.17"];
+
+  it("starts with the newest and falls back to the last one of each earlier day", () => {
+    expect(nightliesToTry(nightly(25, 9), published, false)).toEqual([
+      nightly(27, 14),
+      nightly(26, 12),
+    ]);
+  });
+
+  it("takes one nightly a day unless asked for the newest", () => {
+    const current = nightly(27, 13);
+    expect(nightliesToTry(current, published, false)).toEqual([]);
+    expect(nightliesToTry(current, published, true)).toEqual([nightly(27, 14)]);
   });
 });
