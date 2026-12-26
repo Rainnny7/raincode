@@ -35,7 +35,6 @@ import {
 import { composerDraftContentChanged } from "./composerSend.logic";
 import {
   buildPendingUserInputAnswers,
-  buildPendingUserInputNotes,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
   type PendingUserInputDraftAnswer,
@@ -54,12 +53,10 @@ import {
   moveDraftAttachments,
   questionAttachmentDraftId,
   setQuestionAttachmentsAside,
-  useQuestionAttachmentPreparation,
-} from "../../questionAttachments";
-import {
   usePendingUserInputAnswers,
   usePendingUserInputQuestionIndex,
-} from "../../questionAnswerStore";
+  useQuestionAttachmentPreparation,
+} from "../../questionAttachments";
 import {
   derivePendingApprovals,
   derivePendingUserInputs,
@@ -410,7 +407,6 @@ export function usePendingThreadRequests(input: {
   const onRespondToUserInput = async (
     requestId: RuntimeRequestId,
     answers: Record<string, unknown>,
-    notes: Record<string, string>,
   ) => {
     if (!activeThreadId || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope))
       return;
@@ -427,7 +423,6 @@ export function usePendingThreadRequests(input: {
     const prepareAndRespond = async () => {
       const attachmentsByQuestionId = new Map<string, UserInputAttachments[string]>();
       const providerAnswers = { ...answers };
-      const providerNotes = new Map<string, string>();
       const threadDraft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
       const pick =
         typeof composerDraftTarget !== "string" &&
@@ -447,17 +442,12 @@ export function usePendingThreadRequests(input: {
       });
       for (const { question, target, draft } of questionDrafts) {
         if ((useQuestionAttachmentPreparation.getState().counts[target] ?? 0) > 0) return;
-        const records = answerContextRecords(draft, threadDraft);
         // A skipped optional question has no entry and must not gain an undefined one.
         if (Object.hasOwn(answers, question.id)) {
           providerAnswers[question.id] = projectPendingUserInputAnswer(
             answers[question.id],
-            records,
+            answerContextRecords(draft, threadDraft),
           );
-        }
-        const note = Object.hasOwn(notes, question.id) ? notes[question.id] : undefined;
-        if (note !== undefined) {
-          providerNotes.set(question.id, projectPendingUserInputAnswer(note, records));
         }
         const attachments = draft ? [...draft.images, ...draft.files] : [];
         if (attachments.length === 0) continue;
@@ -516,9 +506,6 @@ export function usePendingThreadRequests(input: {
           ...(attachmentsByQuestionId.size > 0
             ? { attachmentsByQuestionId: Object.fromEntries(attachmentsByQuestionId) }
             : {}),
-          ...(providerNotes.size > 0
-            ? { notesByQuestionId: Object.fromEntries(providerNotes) }
-            : {}),
         },
       });
       if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
@@ -569,14 +556,13 @@ export function usePendingThreadRequests(input: {
   };
 
   const onSelectActivePendingUserInputOption = (questionId: string, optionValue: string) => {
-    const question = activePendingUserInput?.questions.find((entry) => entry.id === questionId);
-    if (!activePendingUserInput || !question) return false;
+    if (!activePendingUserInput) {
+      return false;
+    }
     // The option replaces the custom answer. Anything typed there is the user's text, so it
-    // goes back to the thread draft instead of vanishing, with what was attached to it. A note
-    // stays with the option, and so do its attachments.
-    const displacedAnswer = question.supportsNote
-      ? undefined
-      : readPendingUserInputDraft(draftScope).activePendingDraftAnswers[questionId]?.customAnswer;
+    // goes back to the thread draft instead of vanishing, with what was attached to it.
+    const displacedAnswer =
+      readPendingUserInputDraft(draftScope).activePendingDraftAnswers[questionId]?.customAnswer;
     const currentPrompt =
       useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? "";
     const nextPrompt = carryDisplacedCustomAnswerIntoPrompt(currentPrompt, displacedAnswer);
@@ -591,7 +577,7 @@ export function usePendingThreadRequests(input: {
     // The answer can be attachments alone, so they leave the question with or without text.
     // Without room for them the option is not taken: they would be sent with it.
     const attachmentIds =
-      activeThreadId && questionTarget && !question.supportsNote
+      activeThreadId && questionTarget
         ? setQuestionAttachmentsAside(questionTarget, composerDraftTarget, {
             environmentId,
             threadId: activeThreadId,
@@ -632,6 +618,11 @@ export function usePendingThreadRequests(input: {
       }
     }
     setPendingUserInputAnswersByRequestId((existing) => {
+      const question = activePendingUserInput.questions.find((entry) => entry.id === questionId);
+      if (!question) {
+        return existing;
+      }
+
       return {
         ...existing,
         [activePendingRequestKey]: {
@@ -644,7 +635,6 @@ export function usePendingThreadRequests(input: {
         },
       };
     });
-    if (question.supportsNote) return true;
     promptRef.current = "";
     composerRef.current?.resetCursorState({ cursor: 0 });
     return true;
@@ -712,7 +702,7 @@ export function usePendingThreadRequests(input: {
     if (!activePendingUserInput || activePendingUserInput.responseCapability === "not_resumable") {
       return;
     }
-    const { activePendingProgress, activePendingResolvedAnswers, activePendingDraftAnswers } =
+    const { activePendingProgress, activePendingResolvedAnswers } =
       readPendingUserInputDraft(draftScope);
     if (!activePendingProgress) return;
     if (
@@ -743,11 +733,7 @@ export function usePendingThreadRequests(input: {
         return;
       }
       if (activePendingResolvedAnswers) {
-        void onRespondToUserInput(
-          activePendingUserInput.requestId,
-          activePendingResolvedAnswers,
-          buildPendingUserInputNotes(activePendingUserInput.questions, activePendingDraftAnswers),
-        );
+        void onRespondToUserInput(activePendingUserInput.requestId, activePendingResolvedAnswers);
       }
       return;
     }

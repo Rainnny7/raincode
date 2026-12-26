@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Platform } from "nitro-ui-core";
 import { useRootContext } from "nitro-ui-renderer";
 
@@ -36,24 +36,21 @@ export function useScreenSize(): { readonly width: number; readonly height: numb
 const SIDE_EDGES = ["left", "right"] as const;
 const NO_EDGES = [] as const;
 
-export function useThreadScreenBounds() {
+export function useThreadContentInsets(): {
+  readonly left: number;
+  readonly right: number;
+  readonly contentWidth: number;
+} {
   const { width, height } = useScreenSize();
   // Android portrait has no horizontal system bars or cutouts; skipping left/right safe area
   // avoids reacting to ScreenAxisTransition's translationX every frame during screen push.
   const readSideInsets = Platform.OS !== "android" || (height > 0 && width > height);
   const insets = useSafeArea(...(readSideInsets ? SIDE_EDGES : NO_EDGES));
-  return { width, safeLeft: insets.left, safeRight: insets.right };
-}
-
-// Split panes share one native screen. Their parent already clears its sidebar and rail.
-export const ThreadPaneWidthContext = createContext<number | null>(null);
-
-export function useThreadContentInsets() {
-  const screen = useThreadScreenBounds();
-  const paneWidth = useContext(ThreadPaneWidthContext);
   const splitExpanded = useIsSplitExpanded();
   return computeThreadContentInsets({
-    ...(paneWidth === null ? screen : { width: paneWidth, safeLeft: 0, safeRight: 0 }),
+    width,
+    safeLeft: insets.left,
+    safeRight: insets.right,
     splitExpanded,
     isAndroid: Platform.OS === "android",
   });

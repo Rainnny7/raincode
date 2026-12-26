@@ -479,7 +479,6 @@ describe("V2 thread find", () => {
         questionAnswer: {
           requestId: "question",
           answers: { q: "quixmorn please" },
-          notesByQuestionId: { q: "with saffron" },
           attachmentsByQuestionId: {},
           questionTextById: { q: "Which zorblatt should I use?" },
         },
@@ -489,7 +488,7 @@ describe("V2 thread find", () => {
         item("async-answer:question", 2, "quixmorn please", "user_message"),
         item("reply", 3, "Done."),
       ]);
-      for (const query of ["zorblatt", "quixmorn", "saffron"])
+      for (const query of ["zorblatt", "quixmorn"])
         assert.equal((yield* projection.searchThread({ threadId, query })).totalMatches, 1, query);
     }).pipe(Effect.provide(layerTest)),
   );

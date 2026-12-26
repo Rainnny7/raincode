@@ -182,17 +182,13 @@ export function subagentRequest(thread: OrchestrationV2ThreadShell): PendingSuba
   );
 }
 
-/** Why a thread is flagged: the strongest kind, and the id of every request behind it. */
-type Flag = Readonly<{ kind: PendingSubagentRequest; ids: Record<string, true> }>;
+/** A user-only card or wait keeps its mark through roll-ups; clients see it as user_input. */
+type RolledUpRequest = PendingSubagentRequest | "user_only_input";
 
-/** The kind of each request behind a flag, by id. A user-only one keeps its mark through roll-ups. */
-type RolledUpRequest = Readonly<Record<string, PendingSubagentRequest | "user_only_input">>;
+const REQUEST_RANK = { user_input: 0, user_only_input: 1, approval: 2 } as const;
 
-const isEmpty = (request: RolledUpRequest) => Object.keys(request).length === 0;
-
-/** Leaves out what a live coordinator can answer. */
-const withoutQuestions = (request: RolledUpRequest): RolledUpRequest =>
-  Object.fromEntries(Object.entries(request).filter(([, kind]) => kind !== "user_input"));
+const stronger = <B extends RolledUpRequest | null>(a: RolledUpRequest | null | undefined, b: B) =>
+  a == null || (b !== null && REQUEST_RANK[b] > REQUEST_RANK[a]) ? b : a;
 
 const atOrAfter = (at: DateTime.Utc | null | undefined, since: DateTime.Utc) =>
   at != null && DateTime.toEpochMillis(at) >= DateTime.toEpochMillis(since);
@@ -208,23 +204,14 @@ const wakeIsPending = (parent: OrchestrationV2ThreadShell, askedAt: DateTime.Utc
       atOrAfter(parent.latestRunCompletedAt, askedAt))
   );
 
-/** What a child asks, by ids that hold while it waits: its card's, and each wait's with its mark. */
-function ask(thread: OrchestrationV2ThreadShell): RolledUpRequest {
-  const request: Record<string, RolledUpRequest[string]> = {};
-  if (!asksParent(thread)) return request;
-  const sideChat = thread.lineage.sideChat === true;
-  const userOnly = sideChat ? "user_input" : "user_only_input";
-  const card = thread.pendingRuntimeRequest;
-  const kind = sideChat
-    ? requestOf(thread)
-    : subagentRequest({ ...thread, pendingBackgroundTasks: [] });
-  if (card && kind) request[card.id] = kind === "user_input" && card.userOnly ? userOnly : kind;
-  for (const task of thread.pendingBackgroundTasks ?? []) {
-    if (task.needsUserAction !== true) continue;
-    request[`${thread.id}:${task.taskId}:${task.needsUserActionAt}`] = userOnly;
-  }
-  return request;
-}
+const rolledUpRequest = (
+  thread: OrchestrationV2ThreadShell,
+  request: PendingSubagentRequest | null,
+): RolledUpRequest | null =>
+  request === "user_input" &&
+  (thread.pendingRuntimeRequest?.userOnly === true || waitsOnUser(thread))
+    ? "user_only_input"
+    : request;
 
 /** A side chat asks its user directly, so questions roll up to the parent as well as approvals. */
 function sideChatRequest(thread: OrchestrationV2ThreadShell): PendingSubagentRequest | null {
@@ -252,16 +239,14 @@ export function pendingSubagentRequestsByThread(
   let byId: ReadonlyMap<ThreadId, OrchestrationV2ThreadShell> | undefined;
   const threadOf = (threadId: ThreadId) =>
     (byId ??= new Map(threads.map((thread) => [thread.id, thread] as const))).get(threadId);
-  const flag = (firstParentId: ThreadId | null, asked: RolledUpRequest, seen: Set<ThreadId>) => {
+  const flag = (firstParentId: ThreadId | null, request: RolledUpRequest, seen: Set<ThreadId>) => {
     let parentId = firstParentId;
-    let request = asked;
     while (parentId !== null && !seen.has(parentId)) {
       seen.add(parentId);
       const parent = threadOf(parentId);
       // A live coordinator can answer child questions; an idle one needs the user.
-      if (parent === undefined || isChildRunLive(parent)) request = withoutQuestions(request);
-      if (isEmpty(request)) return;
-      requests.set(parentId, { ...requests.get(parentId), ...request });
+      if (request === "user_input" && (parent === undefined || isChildRunLive(parent))) return;
+      requests.set(parentId, stronger(requests.get(parentId), request));
       parentId =
         parent?.lineage.relationshipToParent === "subagent" || parent?.lineage.sideChat === true
           ? parent.lineage.parentThreadId
@@ -270,30 +255,39 @@ export function pendingSubagentRequestsByThread(
   };
   for (const child of threads) {
     const parentId = child.lineage.parentThreadId;
-    const request = ask(child);
-    if (isEmpty(request)) continue;
     if (child.lineage.sideChat === true) {
-      if (parentId !== null) requests.set(parentId, { ...requests.get(parentId), ...request });
+      const request = sideChatRequest(child);
+      if (parentId !== null && request !== null) {
+        requests.set(parentId, stronger(requests.get(parentId), request));
+      }
       continue;
     }
     if (child.lineage.relationshipToParent !== "subagent") continue;
+    const request = rolledUpRequest(child, subagentRequest(child));
+    if (request === null) continue;
     const parent = parentId === null ? undefined : threadOf(parentId);
     const askedAt = child.pendingRuntimeRequest?.createdAt;
-    const willAnswer =
-      parent !== undefined && askedAt !== undefined && wakeIsPending(parent, askedAt);
-    flag(parentId, willAnswer ? withoutQuestions(request) : request, new Set([child.id]));
+    if (
+      request === "user_input" &&
+      parent !== undefined &&
+      askedAt !== undefined &&
+      wakeIsPending(parent, askedAt)
+    ) {
+      continue;
+    }
+    flag(parentId, request, new Set([child.id]));
   }
   for (const task of delegated) flag(task.parentThreadId, task.request, new Set());
   return requests.size === 0 ? EMPTY_SUBAGENT_REQUESTS : requests;
 }
 
 const sameRequests = (
-  left: ReadonlyMap<ThreadId, object>,
-  right: ReadonlyMap<ThreadId, object>,
+  left: ReadonlyMap<ThreadId, RolledUpRequest>,
+  right: ReadonlyMap<ThreadId, RolledUpRequest>,
 ): boolean => {
   if (left.size !== right.size) return false;
   for (const [threadId, request] of right) {
-    if (!sameData(left.get(threadId), request)) return false;
+    if (left.get(threadId) !== request) return false;
   }
   return true;
 };
@@ -535,7 +529,7 @@ export function createEnvironmentThreadShellAtoms(input: {
   const scopedThread = (
     environmentId: EnvironmentId,
     thread: OrchestrationV2ThreadShell,
-    subagentRequests: ReadonlyMap<ThreadId, Flag>,
+    subagentRequests: ReadonlyMap<ThreadId, PendingSubagentRequest>,
     connectionPhase: EnvironmentConnectionPhase | undefined,
     remoteWork?: ReadonlySet<string>,
   ) => {
@@ -544,7 +538,7 @@ export function createEnvironmentThreadShellAtoms(input: {
       byEnvironment = new Map();
       scopedThreads.set(thread, byEnvironment);
     }
-    const request = subagentRequests.get(thread.id)?.kind ?? null;
+    const request = subagentRequests.get(thread.id) ?? null;
     const remote =
       remoteWork !== undefined &&
       remoteWork.size > 0 &&
@@ -760,8 +754,11 @@ export function createEnvironmentThreadShellAtoms(input: {
       const next = new Map(flags);
       for (const [environmentId, tasks] of tasksByDelegator) {
         const delegated = tasks.flatMap(({ runsIn, thread, parentThreadId }) => {
-          const request = { ...requestsOf(runsIn).get(thread.id), ...ask(thread) };
-          return isEmpty(request) ? [] : [{ parentThreadId, request }];
+          const request = stronger(
+            requestsOf(runsIn).get(thread.id),
+            rolledUpRequest(thread, subagentRequest(thread)),
+          );
+          return request === null ? [] : [{ parentThreadId, request }];
         });
         if (delegated.length === 0) continue;
         const requests = pendingSubagentRequestsByThread(
@@ -794,7 +791,7 @@ export function createEnvironmentThreadShellAtoms(input: {
   }).pipe(Atom.withLabel("environment-delegated-subagent-requests"));
 
   const pendingSubagentRequestsAtom = Atom.family((environmentId: EnvironmentId) => {
-    let previous: ReadonlyMap<ThreadId, Flag> = EMPTY_SUBAGENT_REQUESTS;
+    let previous: ReadonlyMap<ThreadId, PendingSubagentRequest> = EMPTY_SUBAGENT_REQUESTS;
     return Atom.make((get) => {
       const rolledUp =
         get(delegatedSubagentRequestsAtom).get(environmentId) ??
@@ -803,12 +800,9 @@ export function createEnvironmentThreadShellAtoms(input: {
         previous = EMPTY_SUBAGENT_REQUESTS;
         return previous;
       }
-      const next = new Map<ThreadId, Flag>();
+      const next = new Map<ThreadId, PendingSubagentRequest>();
       for (const [threadId, request] of rolledUp) {
-        next.set(threadId, {
-          kind: Object.values(request).includes("approval") ? "approval" : "user_input",
-          ids: Object.fromEntries(Object.keys(request).map((id) => [id, true as const])),
-        });
+        next.set(threadId, request === "user_only_input" ? "user_input" : request);
       }
       if (sameRequests(previous, next)) return previous;
       previous = next;

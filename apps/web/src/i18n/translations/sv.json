@@ -4776,9 +4776,6 @@
   "23fefe40b683dceb": "Tillgänglighetsdata",
   "6bf2a0fd092728b2": "Strukturerade tillgänglighetselement inkluderades, men de har inga läsbara namn eller värden.",
   "2b3277dfb1df94a4": "Appen eller inspelningsbackenden tillhandahöll ingen verifierad tillgänglighetsdata.",
-  "3346ac870da9ce10": "Delad vy",
-  "a0d8dd62d1ad2db8": "Avsluta delad vy",
-  "31a015355ca74dc7": "Tråden är inte tillgänglig",
   "89052811c1c99cf6": "inaktiv",
   "912e2ec7f0916961": "väntande",
   "ee09132fd00f7052": "körs",
@@ -8862,7 +8859,7 @@
   "8c876bf61f962449": "Visa ett förutsagt nästa meddelande i det tomma inmatningsfältet efter en omgång, för leverantörer som stöder det. Tab använder det på webben och datorn, mellanslag i mobilen. Varje förslag är en extra cachad begäran i ditt abonnemang. Öppna trådar kan behöva startas om för att ta in en ändring.",
   "ab8c13ed56c1c28b": "Föreslå nästa prompt",
   "bfe8496c33b2169d": "Komprimering i bakgrunden",
-  "797edfeb8c8ebceb": "Förbereder en ny tråds worktree medan du skriver, så att den är klar när du skickar. Om du inte skickar raderas den efter fem minuter. På en Mac behålls även en cachad utcheckning, som raderas när du stänger av detta.",
+  "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "770555c758a61386": "Tar permanent bort verktygsanrop och resonemang när en subagent har varit inaktiv i 2 dagar eller en annan tråd i 30 dagar, och lång verktygsindata och utdata från före en komprimering efter 2 dagar. Meddelanden och svar finns kvar. Körs bara när databasen är större än 1 GiB.",
   "5d4bc25be26e6736": "Ta bort gamla verktygsanrop",
@@ -12641,7 +12638,6 @@
   "f9849d33b5718e2e": "Lossa",
   "3929694003d683ca": "Ta bort…",
   "fcdec2506ba52c87": "Organisera",
-  "b00b84fd46d9ecba": "Öppna i delad vy",
   "73d28359cd450c43": "Byt namn…",
   "1d0c0c1419decff5": "Fäst",
   "aefb74928bd5de6a": "Markera som klar",
@@ -12896,6 +12892,5 @@
   "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
   "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
-  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."],
-  "eeb632f6fe052978": "Lägg till en anteckning till ditt val eller lämna tomt"
+  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."]
 }

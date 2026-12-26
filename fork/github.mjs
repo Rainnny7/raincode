@@ -4,6 +4,7 @@
  * @author Braydon (Rainnny)
  */
 import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
 
 /** Runs the GitHub CLI against the fork and returns its trimmed output. */
 export function gh(...args) {
@@ -30,5 +31,16 @@ export function reportProblem(title, problem) {
     gh("issue", "create", "--title", title, "--body", body);
   } else if (issue.body !== body) {
     gh("issue", "edit", String(issue.number), "--body", body);
+  }
+}
+
+/** Writes values for later workflow steps and jobs. */
+export function writeOutputs(outputs) {
+  for (const [name, value] of Object.entries(outputs)) {
+    const delimiter = `END_${crypto.randomUUID()}`;
+    NodeFS.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `${name}<<${delimiter}\n${value}\n${delimiter}\n`,
+    );
   }
 }

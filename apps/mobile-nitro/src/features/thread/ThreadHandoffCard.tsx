@@ -9,7 +9,7 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
-import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
+import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -96,9 +96,7 @@ function ThreadHandoffCardContent(props: { readonly thread: EnvironmentThreadShe
   const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
-  const route = useRoute().params as DetailRoutes["Thread"] | undefined;
-  const screenFocused =
-    useIsFocused() && route?.environmentId === thread.environmentId && route.threadId === thread.id;
+  const screenFocused = useIsFocused();
   const canMove = useCanMoveThreads(thread.environmentId);
   const canAdopt = useAtomValue(
     threadHandoffEnvironment.adopt.permissionAtom(thread.environmentId),

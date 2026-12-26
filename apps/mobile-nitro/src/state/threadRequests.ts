@@ -1,6 +1,5 @@
 import {
   buildPendingUserInputAnswers,
-  buildPendingUserInputNotes,
   type PendingUserInputDraftAnswer,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
@@ -10,7 +9,7 @@ import {
   appendUnsentAnswers,
   declinePendingApprovals,
   displacedCustomAnswer,
-  onThreadRequestsResolvedWithDrafts,
+  onThreadRequestsResolved,
   pruneResolvedUserInputDrafts,
   questionAnswerModel,
   sendApprovalFeedback,
@@ -19,7 +18,6 @@ import {
   type ThreadPendingUserInput,
   type ThreadUserInputQuestion,
   unsentCustomAnswers,
-  type UserInputDrafts,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
 import type { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -27,13 +25,7 @@ import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy
 import * as Atom from "effect/reactivity/Atom";
 
 import { queueComposerDraft } from "../features/thread/Composer.tsx";
-import {
-  composerDraftsReadyAtom,
-  readComposerDraft,
-  setUserInputDrafts,
-  userInputDraftsAtom,
-  waitForComposerDraftsLoaded,
-} from "./composerDrafts.ts";
+import { readComposerDraft, waitForComposerDraftsLoaded } from "./composerDrafts.ts";
 import { appAtomRegistry } from "./registry.ts";
 import {
   composerSettingsAtom,
@@ -44,6 +36,11 @@ import {
 
 type ThreadRef = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
+/** Edited answers per request; suggested answers show until the user changes them. */
+export const userInputDraftsAtom = Atom.make<
+  Record<string, Record<string, PendingUserInputDraftAnswer>>
+>({}).pipe(Atom.keepAlive);
+
 /** The request a response is in flight for, so its buttons disable until the server answers. */
 export const respondingRequestsAtom = Atom.make<Readonly<Record<string, true>>>({}).pipe(
   Atom.keepAlive,
@@ -51,33 +48,26 @@ export const respondingRequestsAtom = Atom.make<Readonly<Record<string, true>>>(
 
 // Another device, an interrupt or the turn ending can resolve a request; its drafts go with it.
 // Stop, expiry or dismissal sent nothing, so typed answers move to the thread's composer first.
-onThreadRequestsResolvedWithDrafts({
-  registry: appAtomRegistry,
-  draftsLoadedAtom: composerDraftsReadyAtom,
-  settle: ({ environmentId, threadId, pendingRequestIds, unansweredRequestIds }) => {
-    const drafts = appAtomRegistry.get(userInputDraftsAtom);
-    const unsentAnswers = unsentCustomAnswers(
-      drafts,
-      environmentId,
-      threadId,
-      unansweredRequestIds,
-    );
-    if (unsentAnswers.length > 0) {
+onThreadRequestsResolved(({ environmentId, threadId, pendingRequestIds, unansweredRequestIds }) => {
+  const drafts = appAtomRegistry.get(userInputDraftsAtom);
+  const unsentAnswers = unsentCustomAnswers(drafts, environmentId, threadId, unansweredRequestIds);
+  if (unsentAnswers.length > 0) {
+    void waitForComposerDraftsLoaded().then(() => {
       const text = readComposerDraft(`${environmentId}:${threadId}`).text;
       queueComposerDraft(
         { environmentId, threadId },
         appendUnsentAnswers(text, unsentAnswers),
         "append",
       );
-    }
-    const pruned = pruneResolvedUserInputDrafts(drafts, environmentId, threadId, pendingRequestIds);
-    if (pruned !== drafts) setUserInputDrafts(pruned);
-  },
+    });
+  }
+  const pruned = pruneResolvedUserInputDrafts(drafts, environmentId, threadId, pendingRequestIds);
+  if (pruned !== drafts) appAtomRegistry.set(userInputDraftsAtom, pruned);
 });
 
 /** The question drafts the card shows: edits over the provider's suggested answers. */
 export function userInputDrafts(
-  drafts: UserInputDrafts,
+  drafts: Record<string, Record<string, PendingUserInputDraftAnswer>>,
   ref: ThreadRef,
   request: ThreadPendingUserInput,
 ): Record<string, PendingUserInputDraftAnswer> {
@@ -96,7 +86,7 @@ function updateDraft(
   const all = appAtomRegistry.get(userInputDraftsAtom);
   const key = userInputDraftKey(ref.environmentId, ref.threadId, request.requestId);
   const seeded = userInputDrafts(all, ref, request)[question.id];
-  setUserInputDrafts({
+  appAtomRegistry.set(userInputDraftsAtom, {
     ...all,
     [key]: { ...all[key], [question.id]: change(seeded) },
   });
@@ -192,12 +182,13 @@ export async function declineForSend(
 }
 
 export function submitUserInput(ref: ThreadRef, request: ThreadPendingUserInput) {
-  const drafts = userInputDrafts(appAtomRegistry.get(userInputDraftsAtom), ref, request);
-  const answers = buildPendingUserInputAnswers(request.questions, drafts);
+  const answers = buildPendingUserInputAnswers(
+    request.questions,
+    userInputDrafts(appAtomRegistry.get(userInputDraftsAtom), ref, request),
+  );
   if (answers === null || request.responseCapability === "not_resumable") {
     return Promise.resolve(undefined);
   }
-  const notes = buildPendingUserInputNotes(request.questions, drafts);
   const thread = appAtomRegistry.get(environmentThreadDetails.threadAtom(ref));
   const pick = appAtomRegistry.get(composerSettingsAtom(ref)).modelSelection;
   const selection = questionAnswerModel(request, thread?.projection.thread.modelSelection, pick);
@@ -208,7 +199,6 @@ export function submitUserInput(ref: ThreadRef, request: ThreadPendingUserInput)
         threadId: ref.threadId,
         requestId: request.requestId,
         answers,
-        ...(Object.keys(notes).length > 0 ? { notesByQuestionId: notes } : {}),
         ...selection,
       },
     });

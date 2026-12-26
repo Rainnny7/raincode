@@ -46,5 +46,8 @@ describe("formatCatalog", () => {
   it("leaves a file in the old formatting alone", () => {
     const old = file(`  "a": [\n    "${long}",\n    ["n"]\n  ]`, `  "b": "${long}"`);
     expect(formatCatalog(old)).toBe(old);
+    expect(formatCatalog(old, file(`  "a": ["${long}", ["n"]]`))).toBe(
+      file(`  "a": ["${long}", ["n"]]`, `  "b": "${long}"`),
+    );
   });
 });

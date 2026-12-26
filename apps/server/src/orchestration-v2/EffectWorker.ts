@@ -554,9 +554,6 @@ export const layerExecutor: Layer.Layer<
                 ...(effect.request.answers === undefined
                   ? {}
                   : { answers: effect.request.answers }),
-                ...(effect.request.notesByQuestionId === undefined
-                  ? {}
-                  : { notesByQuestionId: effect.request.notesByQuestionId }),
               })
               .pipe(
                 Effect.tapCause((cause) =>
@@ -588,12 +585,6 @@ export const layerExecutor: Layer.Layer<
                 ),
               );
           }
-          case "runtime-request.release":
-            return runtimeRequests.release({
-              threadId: effect.threadId,
-              providerSessionId: effect.request.providerSessionId,
-              requestId: effect.request.requestId,
-            });
           case "provider-thread.rollback":
             return checkpointRollback
               .execute({

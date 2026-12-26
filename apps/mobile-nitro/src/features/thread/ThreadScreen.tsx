@@ -141,7 +141,7 @@ import { notifyClipboardWriteStart, subscribeClipboardWriteStart } from "../../p
 import { useIOSChromePosture } from "../../ui/chromePosture.ts";
 import { appearanceTypographyAtom } from "../../ui/fonts.ts";
 import { KeyboardInset } from "../../ui/KeyboardInset.tsx";
-import { type HeaderMenu, NavigationBar } from "../../ui/NavigationBar.tsx";
+import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { type Theme, useTheme } from "../../ui/theme.ts";
@@ -467,24 +467,18 @@ function useSyncingMessages(threadRef: ScopedThreadRef, hasDetail: boolean) {
   return checkingIn && shown;
 }
 
-export function ThreadScreen(props: {
-  readonly inspectorPreview?: ThreadInspectorPreviewProps;
-  readonly splitPeer?: DetailRoutes["Thread"];
-  readonly splitMenu?: HeaderMenu;
-  readonly headerWidth?: number;
-}) {
+export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspectorPreviewProps }) {
   const theme = useTheme();
   const bottomInset = useBottomInset();
   const contentSides = useThreadContentInsets();
   const posture = useIOSChromePosture();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const routeParams = useRoute().params as DetailRoutes["Thread"];
-  const { inspectorPreview, splitPeer, splitMenu } = props;
-  const primary = inspectorPreview === undefined && splitPeer === undefined;
-  const params = splitPeer ?? inspectorPreview ?? routeParams;
+  const inspectorPreview = props?.inspectorPreview;
+  const params = inspectorPreview ?? routeParams;
   const { environmentId, threadId } = params;
-  const canUseInspectorColumn = useCanUseSplitInspector() && primary;
-  const canUseInspector = useCanUseInspectorSheet() && primary;
+  const canUseInspectorColumn = useCanUseSplitInspector() && inspectorPreview === undefined;
+  const canUseInspector = useCanUseInspectorSheet() && inspectorPreview === undefined;
   const split = useOptionalSplitView();
   const [chosenInspectorMode, setChosenInspectorMode] = useState<ThreadInspectorMode | null>(null);
   const [inspectorTerminalId, setInspectorTerminalId] = useState<string | undefined>(undefined);
@@ -494,12 +488,12 @@ export function ThreadScreen(props: {
     (targets) => targets.find((entry) => entry.environmentId === environmentId)?.label,
   );
   const [threadRef] = useState<ScopedThreadRef>(() => ({ environmentId, threadId }));
-  useAtomMount(threadStreamHaptics(splitPeer ? null : threadRef));
+  useAtomMount(threadStreamHaptics(threadRef));
 
   const thread = useAtomValue(environmentThreadDetails.threadOutlineAtom(threadRef));
   const syncingMessages = useSyncingMessages(threadRef, thread !== null);
   const shell = useAtomValue(environmentThreadShells.quietThreadShellAtom(threadRef));
-  const titleMenu = useThreadTitleMenu(environmentId, primary ? shell : null);
+  const titleMenu = useThreadTitleMenu(environmentId, inspectorPreview ? null : shell);
   const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -568,11 +562,11 @@ export function ThreadScreen(props: {
   const focused = useIsFocused();
   const shellRun = shell?.latestRun ?? null;
   useEffect(() => {
-    if (focused && primary) reviewPrompt.threadShown(shellRun);
-  }, [focused, primary, shellRun]);
+    if (focused && inspectorPreview === undefined) reviewPrompt.threadShown(shellRun);
+  }, [focused, inspectorPreview, shellRun]);
 
   useEffect(() => {
-    if (!primary || projectId === null) return;
+    if (projectId === null) return;
     const project = appAtomRegistry.get(
       environmentProjects.projectAtom({ environmentId, projectId }),
     );
@@ -587,7 +581,7 @@ export function ThreadScreen(props: {
     const last = readPreferences().lastThreadProject;
     if (last?.environmentId === environmentId && last.projectId === projectId) return;
     void savePreferences({ lastThreadProject: { environmentId, projectId } });
-  }, [environmentId, primary, projectId]);
+  }, [environmentId, projectId]);
 
   const projection = thread?.projection ?? null;
   const promptSuggestion = usePromptSuggestion(environmentId, shell, projection?.runs ?? []);
@@ -872,13 +866,13 @@ export function ThreadScreen(props: {
   const browserTabCount = useThreadServerBrowserTabCount({
     environmentId,
     threadId,
-    enabled: primary && serverBrowserEnabled,
+    enabled: serverBrowserEnabled,
   });
   const deviceSupportEnabled = useDeviceSupportEnabled(environmentId);
   const devicePreviewCount = useThreadDevicePreviewCount({
     environmentId,
     threadId,
-    enabled: primary && deviceSupportEnabled,
+    enabled: deviceSupportEnabled,
   });
   const openBrowserPreviewScreen = useOpenBrowserPreview(environmentId, threadId);
   const openBrowserPreview = () => {
@@ -1151,7 +1145,7 @@ export function ThreadScreen(props: {
             systemImage: "exclamationmark.triangle",
           },
         ]),
-    ...(devicePreviewCount > 0 && primary
+    ...(devicePreviewCount > 0 && inspectorPreview === undefined
       ? [
           {
             id: "devices",
@@ -1162,7 +1156,7 @@ export function ThreadScreen(props: {
           },
         ]
       : []),
-    ...(browserTabCount > 0 && primary
+    ...(browserTabCount > 0 && inspectorPreview === undefined
       ? [
           {
             id: "browser",
@@ -1173,7 +1167,7 @@ export function ThreadScreen(props: {
           },
         ]
       : []),
-    ...(cwd === null || !primary
+    ...(cwd === null || inspectorPreview !== undefined
       ? []
       : [
           { id: "files", title: m(msg("Files")), systemImage: "folder" },
@@ -1250,11 +1244,8 @@ export function ThreadScreen(props: {
       ? iosThreadMenuTitle(
           title,
           subtitle,
-          props.headerWidth ?? contentSides.contentWidth,
-          headerActions.length +
-            1 +
-            Number(terminalMenuItems.length > 0) +
-            Number(splitMenu !== undefined),
+          contentSides.contentWidth,
+          headerActions.length + 1 + Number(terminalMenuItems.length > 0),
         )
       : { title, subtitle };
 
@@ -1376,70 +1367,67 @@ export function ThreadScreen(props: {
       {shouldMountInspector ? <SplitInspector config={inspectorConfig} /> : null}
       {/* Native keyboard avoidance: the composer (last child) rides the keyboard, the list gains inset. */}
       <KeyboardInset anchorsToEnd layout={{ flex: 1 }} style={{ background: theme.screen }}>
-        {splitPeer ? null : (
-          <NavigationBar
-            minimization="automatic"
-            title={{
-              text: header.title,
-              subtitle: header.subtitle,
-              ...(titleMenu ? { menu: titleMenu } : {}),
-            }}
-            {...(inspectorPreview !== undefined
-              ? { menu: { title: m(msg("More actions")), items: activityMenuItems } }
-              : {
-                  menus: [
-                    ...(splitMenu ? [splitMenu] : []),
-                    {
-                      id: "git",
-                      title: gitMenu.title,
-                      icon: "point.topleft.down.curvedto.point.bottomright.up",
-                      items: [...gitMenu.items, ...threadMenuItems],
-                    },
-                    ...(terminalMenuItems.length === 0
-                      ? []
-                      : [
-                          {
-                            id: "terminal",
-                            title: m(msg("Terminal")),
-                            icon: "terminal",
-                            items: terminalMenuItems,
-                          },
-                        ]),
-                  ],
-                })}
-            {...(headerActions.length === 0
-              ? {}
-              : {
-                  actions: {
-                    items: headerActions,
-                    onSelect: (id) => {
-                      if (id === "back-to-agents") {
-                        inspectorPreview?.onBackToAgents?.();
-                      } else if (id === "maximize") {
-                        inspectorPreview?.onMaximize();
-                      } else if (id === "host-pressure" && hostPressure !== null) {
-                        showThreadHostPressureNote(hostPressure);
-                      } else if (id === "devices") {
-                        openDevicePreview();
-                      } else if (id === "browser") {
-                        openBrowserPreview();
-                      } else if (id === "git") {
-                        if (canUseInspector) toggleInspectorMode("git");
-                        else navigation.push("GitOverview", { environmentId, threadId });
-                      } else if (id === "terminal") {
-                        if (canUseInspectorColumn) toggleInspectorMode("terminal");
-                        else navigation.push("ThreadTerminal", { environmentId, threadId });
-                      } else if (id === "inspector") {
-                        toggleInspectorMode(activeInspectorMode);
-                      } else if (id === "files") {
-                        if (canUseInspector) toggleInspectorMode("files");
-                        else navigation.push("ThreadFiles", { environmentId, threadId });
-                      }
-                    },
+        <NavigationBar
+          minimization="automatic"
+          title={{
+            text: header.title,
+            subtitle: header.subtitle,
+            ...(titleMenu ? { menu: titleMenu } : {}),
+          }}
+          {...(inspectorPreview !== undefined
+            ? { menu: { title: m(msg("More actions")), items: activityMenuItems } }
+            : {
+                menus: [
+                  {
+                    id: "git",
+                    title: gitMenu.title,
+                    icon: "point.topleft.down.curvedto.point.bottomright.up",
+                    items: [...gitMenu.items, ...threadMenuItems],
                   },
-                })}
-          />
-        )}
+                  ...(terminalMenuItems.length === 0
+                    ? []
+                    : [
+                        {
+                          id: "terminal",
+                          title: m(msg("Terminal")),
+                          icon: "terminal",
+                          items: terminalMenuItems,
+                        },
+                      ]),
+                ],
+              })}
+          {...(headerActions.length === 0
+            ? {}
+            : {
+                actions: {
+                  items: headerActions,
+                  onSelect: (id) => {
+                    if (id === "back-to-agents") {
+                      inspectorPreview?.onBackToAgents?.();
+                    } else if (id === "maximize") {
+                      inspectorPreview?.onMaximize();
+                    } else if (id === "host-pressure" && hostPressure !== null) {
+                      showThreadHostPressureNote(hostPressure);
+                    } else if (id === "devices") {
+                      openDevicePreview();
+                    } else if (id === "browser") {
+                      openBrowserPreview();
+                    } else if (id === "git") {
+                      if (canUseInspector) toggleInspectorMode("git");
+                      else navigation.push("GitOverview", { environmentId, threadId });
+                    } else if (id === "terminal") {
+                      if (canUseInspectorColumn) toggleInspectorMode("terminal");
+                      else navigation.push("ThreadTerminal", { environmentId, threadId });
+                    } else if (id === "inspector") {
+                      toggleInspectorMode(activeInspectorMode);
+                    } else if (id === "files") {
+                      if (canUseInspector) toggleInspectorMode("files");
+                      else navigation.push("ThreadFiles", { environmentId, threadId });
+                    }
+                  },
+                },
+              })}
+        />
         <ThreadTimelinePane
           threadRef={threadRef}
           guestShare={guestShare}
@@ -1456,7 +1444,7 @@ export function ThreadScreen(props: {
           contentSidesLeft={contentSides.left}
           contentSidesRight={contentSides.right}
         />
-        {primary && serverBrowserEnabled ? (
+        {inspectorPreview === undefined && serverBrowserEnabled ? (
           <ThreadBrowserFloat
             environmentId={environmentId}
             threadId={threadId}
@@ -1497,7 +1485,10 @@ export function ThreadScreen(props: {
                   : () => {
                       const parent = { environmentId, threadId: shell.lineage.parentThreadId! };
                       const state = navigation.getState();
-                      if (primary && threadLinkStep(state.routes, state.index, parent) === "pop") {
+                      if (
+                        inspectorPreview === undefined &&
+                        threadLinkStep(state.routes, state.index, parent) === "pop"
+                      ) {
                         navigation.goBack();
                         return;
                       }

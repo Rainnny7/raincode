@@ -3558,7 +3558,7 @@ const layerWsRpc = (
         const config = yield* ServerConfig.ServerConfig;
         const storageCleanup = yield* StorageCleanup.StorageCleanup;
         const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
-        const t3Import = yield* T3Import.T3Import;
+        const t3ImportHandlers = yield* T3Import.rpcHandlers;
         const serverSettings = yield* ServerSettings.ServerSettingsService;
         const peerLinks = yield* PeerLinks.PeerLinks;
         const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
@@ -4389,9 +4389,7 @@ const layerWsRpc = (
           [WS_METHODS.serverGetStorageCleanupReport]: () => storageCleanup.reports,
           [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
           [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
-          [WS_METHODS.t3ImportInspect]: () => t3Import.inspect,
-          [WS_METHODS.t3ImportStart]: (selection) => t3Import.start(selection),
-          [WS_METHODS.t3ImportStatus]: () => t3Import.status,
+          ...t3ImportHandlers,
           [WS_METHODS.peerLinksList]: (_input) =>
             peerLinks.list.pipe(Effect.map((links) => ({ links }))),
           [WS_METHODS.peerLinksNames]: (_input) =>
@@ -5021,10 +5019,7 @@ const layerWsRpc = (
           [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
           [WS_METHODS.vcsCreateWorktree]: (input) =>
             // A project that tracks repositories gets a task folder, as its new worktree threads do.
-            (input.ahead
-              ? Effect.succeed(null)
-              : taskFolders.createForProjectFolder(input, { projectCommands })
-            ).pipe(
+            taskFolders.createForProjectFolder(input, { projectCommands }).pipe(
               Effect.mapError(
                 (cause) =>
                   new GitCommandError({

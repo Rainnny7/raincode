@@ -77,7 +77,6 @@ import {
 } from "./chat/threadSubagentsPanel.logic";
 import { subagentRequest } from "@t3tools/client-runtime/state/threads";
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
-import { createWorktreeWhileTyping } from "@t3tools/client-runtime/state/vcs";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/state/thread-repositories";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
@@ -98,7 +97,6 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  isListedThreadLineage,
   missingWorkspacePath,
   WORKSPACE_MISSING_ERROR_CODE,
 } from "@t3tools/contracts/orchestrationV2";
@@ -400,7 +398,6 @@ import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
-import { SplitThreadPanes, observeSplitWidth } from "./chat/SplitThreadPanes";
 import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -2762,17 +2759,6 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
-  const prepareWorktreeOnEdit = useStableCallback(() => {
-    if (!isLocalDraftThread || sendEnvMode !== "worktree" || activeWorktreePath) return;
-    createWorktreeWhileTyping(
-      appAtomRegistry,
-      vcsEnvironment,
-      serverConfig,
-      activeProject,
-      activeThreadBranch,
-      startFromOrigin,
-    );
-  });
   // Only a new thread's draft holds a choice; anything else leaves it to the server's default.
   const worktreeRepositories = resolveWorktreeRepositorySelection({
     choices: worktreeRepositoryChoices.choices,
@@ -4184,10 +4170,6 @@ export default function ChatView(props: ChatViewProps) {
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
 
-  const splitMain =
-    isServerThread && !embedded && !poppedOut && isListedThreadLineage(activeThread.lineage)
-      ? routeThreadRef
-      : null;
   const content = (
     <div
       ref={setWorkspaceLayoutElement}
@@ -4238,7 +4220,6 @@ export default function ChatView(props: ChatViewProps) {
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
-              splitEnabled={splitMain !== null}
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
@@ -4263,11 +4244,7 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div
-          ref={splitMain ? observeSplitWidth : undefined}
-          data-thread-split-main={splitMain ? scopedThreadKey(splitMain) : undefined}
-          className="group/split relative flex min-h-0 min-w-0 flex-1"
-        >
+        <div className="relative flex min-h-0 min-w-0 flex-1">
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4538,7 +4515,6 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
-                                onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
@@ -4908,7 +4884,6 @@ export default function ChatView(props: ChatViewProps) {
               </>
             )}
           </ThreadFindCanvas>
-          {splitMain ? <SplitThreadPanes main={splitMain} /> : null}
         </div>
 
         {embedded ? null : (

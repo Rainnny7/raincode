@@ -517,8 +517,6 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
-  /** Runs on each edit of the message, but not of an answer to a question. */
-  onPromptEdit: () => void;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -2132,7 +2130,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return;
     }
     onTypingGuardDraftChange();
-    if (textChanged) props.onPromptEdit();
     if (textChanged) pendingPromptHistoryRef.current = null;
     promptRef.current = nextPrompt;
     setPrompt(nextPrompt);
@@ -3409,7 +3406,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     deleteStashEntryStable,
     toggleStashMenuStable,
   } = useComposerStash({
-    composerFormRef,
     environmentId,
     linkedEnvironments,
     composerDraftTarget,
@@ -3795,11 +3791,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       runtimeMode: compatibleRuntimeMode,
       runtimeModeCeilingDenial,
       runtimeModeLimits,
-      // Only a note can carry a path alongside selected or required options.
+      // Writing to customAnswer clears selected options and is ignored when selections are required.
       canInsertComposerText:
         acceptsComposerText &&
-        (activePendingProgress?.activeQuestion?.supportsNote ||
-          ((activePendingProgress?.selectedOptionValues.length ?? 0) === 0 && !requiresSelections)),
+        (activePendingProgress?.selectedOptionValues.length ?? 0) === 0 &&
+        !requiresSelections,
       target,
     });
 
@@ -5143,7 +5139,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       answers={activePendingDraftAnswers}
                       questionIndex={activePendingQuestionIndex}
                       onToggleOption={onSelectActivePendingUserInputOption}
-                      onFocusNote={focusComposer}
                       onAdvance={onAdvanceActivePendingUserInput}
                       onDismiss={onDismissActivePendingUserInput}
                     />
@@ -5179,7 +5174,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
             className={cn(
               "rounded-2xl transition-[background-color] duration-200",
-              "in-data-[thread-context-over=true]:bg-accent/45 in-data-[thread-context-over=true]:ring-1 in-data-[thread-context-over=true]:ring-inset in-data-[thread-context-over=true]:ring-primary/70",
+              "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
               composerProviderState.composerSurfaceClassName,
@@ -5411,10 +5406,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose an option above`
                             : activePendingProgress.activeQuestion?.options.length === 0
                               ? gt`Type your answer`
-                              : activePendingProgress.activeQuestion?.supportsNote &&
-                                  activePendingProgress.selectedOptionValues.length > 0
-                                ? gt`Add a note to your choice, or leave this blank`
-                                : gt`Type your own answer, or leave this blank to use the selected option`
+                              : gt`Type your own answer, or leave this blank to use the selected option`
                           : projectSelectionRequired
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable

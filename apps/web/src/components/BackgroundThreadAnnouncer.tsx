@@ -2,7 +2,6 @@ import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environ
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import type { AnyRouter } from "@tanstack/react-router";
-import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import type { MessageResolver } from "../i18n/messages";
@@ -21,17 +20,6 @@ import {
 
 const backgroundThreadLiveRegion = createLiveRegion();
 const attachBackgroundThreadRegion = backgroundThreadLiveRegion.attach;
-
-/** What subagents ask in each live environment. A parent's row stays the same when another one asks. */
-const liveSubagentRequestsAtom = Atom.make(
-  (get) =>
-    new Map(
-      Array.from(get(liveShellEnvironmentIdsAtom), (environmentId) => [
-        environmentId,
-        get(environmentThreadShells.pendingSubagentRequestsAtom(environmentId)),
-      ]),
-    ),
-).pipe(Atom.withLabel("web-live-subagent-requests"));
 
 function readOpenThreadKey(router: AnyRouter): string | null {
   const target = resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
@@ -54,22 +42,17 @@ export function startBackgroundThreadAnnouncements(
 
   const update = () => {
     const threads = registry.get(environmentThreadShells.quietThreadShellsAtom);
-    const liveRequests = registry.get(liveSubagentRequestsAtom);
+    const liveEnvironmentIds = registry.get(liveShellEnvironmentIdsAtom);
     const now = new Date().toISOString();
     const snapshots: BackgroundThreadSnapshot[] = [];
-    for (const row of threads) {
+    for (const thread of threads) {
       // Subagents and side chats have no row of their own; their requests surface on the parent.
-      if (row.archivedAt !== null || !isListedThreadLineage(row.lineage)) continue;
-      const requests = liveRequests.get(row.environmentId);
-      if (requests === undefined) continue;
-      // The kind and ids come from one place, so neither can arrive before the other.
-      const subagentRequest = requests.get(row.id);
-      const thread = { ...row, pendingSubagentRequest: subagentRequest?.kind ?? null };
+      if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
+      if (!liveEnvironmentIds.has(thread.environmentId)) continue;
       snapshots.push({
         key: scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
         title: thread.title,
         ...resolveBackgroundThreadRequest(thread),
-        subagentRequestIds: subagentRequest?.ids,
         runId: thread.latestRun?.runId ?? null,
         runStatus: resolveBackgroundThreadRunStatus(thread),
         activeRunId: thread.runtime?.activeRunId ?? null,
@@ -91,7 +74,7 @@ export function startBackgroundThreadAnnouncements(
 
   const unsubscribes = [
     registry.subscribe(environmentThreadShells.quietThreadShellsAtom, update),
-    registry.subscribe(liveSubagentRequestsAtom, update),
+    registry.subscribe(liveShellEnvironmentIdsAtom, update),
     router.subscribe("onResolved", updateOpenThread),
     useComposerDraftStore.subscribe(updateOpenThread),
   ];

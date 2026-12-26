@@ -850,7 +850,6 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
                 { label: "Green", description: "Green" },
               ],
               multiSelect: false,
-              supportsNote: true,
             },
           ],
         },
@@ -862,18 +861,11 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         title: "Laptop asker",
       };
       const answering = { ...trusted, client: { ...trusted.client!, senderThread: sender } };
-      const read = yield* call(answering, "t3_pending_request", {
-        action: "read",
-        threadId,
-        requestId,
-      });
-      assert.deepNestedInclude(read.structuredContent, { "questions[0].supportsNote": true });
       const answered = yield* call(answering, "t3_pending_request", {
         action: "respond",
         threadId,
         requestId,
-        answers: { '"colour"': "Green" },
-        notesByQuestionId: { '"colour"': "Dark green" },
+        answers: { colour: "Green" },
       });
       assert.equal(answered.isError, false, JSON.stringify(answered.content));
 
@@ -881,7 +873,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const question = turnItems.find((item) => item.type === "user_input_request");
       assert.deepEqual(question?.answeredBy, sender);
       const reply = messages.find((message) => message.role === "user");
-      assert.equal(reply?.text, "Which colour?\nGreen\nNote: Dark green");
+      assert.equal(reply?.text, "Which colour?\nGreen");
       assert.equal(reply?.createdBy, "agent");
       assert.equal(reply?.creationSource, "mcp");
     }),

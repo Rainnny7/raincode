@@ -2,9 +2,6 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
 import { useNavigation } from "@react-navigation/native";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { splitCandidates } from "@t3tools/client-runtime/state/thread-split";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   filterSearchableThreads,
   leadFor,
@@ -245,33 +242,22 @@ function PaletteRow(props: {
   );
 }
 
-type PaletteMode =
-  | {
-      readonly pathname: string;
-      readonly onCommand: (command: HardwareKeyboardCommand) => void;
-      readonly split?: never;
-    }
-  | {
-      readonly split: {
-        readonly peers: readonly ScopedThreadRef[];
-        readonly main: ScopedThreadRef;
-        readonly onSelect: (thread: ScopedThreadRef) => void;
-      };
-    };
-
 /** Mounted only while open, so the app root does not subscribe to the full thread catalog. */
-export function CommandPalette(props: PaletteMode & { readonly onClose: () => void }) {
+export function CommandPalette(props: {
+  readonly pathname: string;
+  readonly onClose: () => void;
+  readonly onCommand: (command: HardwareKeyboardCommand) => void;
+}) {
   const navigation = useNavigation();
   const gt = useGT();
   const selectTab = useSelectWorkspaceTab();
   const { themeVariables } = useAppearancePreferences();
   const selectDetail = useSelectWorkspaceDetail();
-  const { split } = props;
-  const runCommand = split ? undefined : props.onCommand;
+  const runCommand = props.onCommand;
   const projects = useProjects();
   const sidebarOrderedProjects = useProjectsInSidebarOrder(projects);
   const threads = usePaletteThreadShells();
-  const activeThreadRef = split ? split.main : parseActiveThreadPath(props.pathname);
+  const activeThreadRef = parseActiveThreadPath(props.pathname);
   const activeThread = useQuietThreadShell(activeThreadRef);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const savePreferences = useAtomCommand(saveMobilePreferences);
@@ -354,7 +340,7 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
         kind: "action",
         title: gt`New thread in…`,
         searchTerms: ["new task", "chat", "create", "project"],
-        run: () => runCommand?.("newTask"),
+        run: () => runCommand("newTask"),
       },
       {
         key: "addProject",
@@ -500,7 +486,7 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
           kind: "action" as const,
           title,
           searchTerms,
-          run: () => runCommand?.(command),
+          run: () => runCommand(command),
         })),
       );
       if (canShareWithGuest) {
@@ -567,10 +553,7 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
             }),
         };
       });
-    const candidates = split
-      ? splitCandidates(threads, searchEnvironmentIds, [split.main, ...split.peers])
-      : filterSearchableThreads(threads);
-    const threadItems: CommandPaletteItem[] = candidates.map((thread) => {
+    const threadItems: CommandPaletteItem[] = filterSearchableThreads(threads).map((thread) => {
       const project = projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId));
       const environment =
         savedConnectionsById[thread.environmentId]?.environmentLabel ?? thread.environmentId;
@@ -593,11 +576,11 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
         ...(thread.environmentId === activeThread?.environmentId && thread.id === activeThread.id
           ? { secondary: true }
           : {}),
-        run: () => {
-          const ref = scopeThreadRef(thread.environmentId, thread.id);
-          if (split) split.onSelect(ref);
-          else selectDetail({ name: "Thread", params: ref });
-        },
+        run: () =>
+          selectDetail({
+            name: "Thread",
+            params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },
+          }),
       };
     });
     // Recent means used recently: written in or opened, whichever is later.
@@ -606,10 +589,8 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
         (left.threadSearch ? threadRecentUse(left.threadSearch) : 0),
     );
-    return split ? threadItems : [...actions, ...projectItems, ...threadItems];
+    return [...actions, ...projectItems, ...threadItems];
   }, [
-    split,
-    searchEnvironmentIds,
     selectTab,
     activeThread,
     activeThreadRef,
@@ -792,7 +773,7 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
           >
             <Pressable
               className="absolute inset-0 bg-backdrop"
-              accessibilityLabel={split ? gt`Close` : gt`Close command palette`}
+              accessibilityLabel={gt`Close command palette`}
               onPress={() => close()}
             />
             <GlassSurface
@@ -817,12 +798,8 @@ export function CommandPalette(props: PaletteMode & { readonly onClose: () => vo
                   />
                   <TextInput
                     ref={inputRef}
-                    accessibilityLabel={
-                      split ? gt`Open in split view` : gt`Search commands, projects, and threads`
-                    }
-                    placeholder={
-                      split ? gt`Search threads` : gt`Search commands, projects, and threads…`
-                    }
+                    accessibilityLabel={gt`Search commands, projects, and threads`}
+                    placeholder={gt`Search commands, projects, and threads…`}
                     placeholderTextColorClassName="accent-placeholder"
                     autoCorrect={false}
                     autoCapitalize="none"

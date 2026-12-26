@@ -2,7 +2,6 @@ import { ProviderSessionId, RuntimeRequestId, ThreadId } from "@t3tools/contract
 import {
   ProviderApprovalDecision,
   ProviderUserInputAnswers,
-  UserInputNotes,
 } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,7 +11,6 @@ import * as Schema from "effect/Schema";
 
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
-import { UNANSWERED_QUESTION } from "./questionRelease.ts";
 
 export class RuntimeRequestResponseExecutionError extends Schema.TaggedError<RuntimeRequestResponseExecutionError>()(
   "RuntimeRequestResponseExecutionError",
@@ -56,14 +54,7 @@ export interface RuntimeRequestServiceV2Shape {
     readonly decision?: ProviderApprovalDecision;
     readonly feedback?: string;
     readonly answers?: ProviderUserInputAnswers;
-    readonly notesByQuestionId?: UserInputNotes;
   }) => Effect.Effect<void, RuntimeRequestResponseExecutionError>;
-  /** Tells the provider to stop waiting on a question that stays open as a message question. */
-  readonly release: (input: {
-    readonly threadId: ThreadId;
-    readonly providerSessionId: ProviderSessionId;
-    readonly requestId: RuntimeRequestId;
-  }) => Effect.Effect<void>;
 }
 
 export class RuntimeRequestServiceV2 extends Context.Service<
@@ -127,9 +118,6 @@ export const layer: Layer.Layer<
             ...(input.decision === undefined ? {} : { decision: input.decision }),
             ...(input.feedback === undefined ? {} : { feedback: input.feedback }),
             ...(input.answers === undefined ? {} : { answers: input.answers }),
-            ...(input.notesByQuestionId === undefined
-              ? {}
-              : { notesByQuestionId: input.notesByQuestionId }),
           });
         },
         (effect, input) =>
@@ -144,28 +132,6 @@ export const layer: Layer.Layer<
                     requestId: input.requestId,
                     cause,
                   }),
-            ),
-          ),
-      ),
-      // The question is already a message question, so a provider that is gone or no longer
-      // waiting leaves nothing to undo.
-      release: Effect.fn("RuntimeRequestService.release")(
-        function* (input) {
-          const session = yield* sessions.get(input.providerSessionId);
-          if (Option.isNone(session)) return;
-          yield* session.value.respondToRuntimeRequest({
-            requestId: input.requestId,
-            feedback: UNANSWERED_QUESTION,
-          });
-        },
-        (effect, input) =>
-          effect.pipe(
-            Effect.catchCause((cause) =>
-              Effect.logWarning("releasing a question that holds queued input failed", {
-                threadId: input.threadId,
-                requestId: input.requestId,
-                cause,
-              }),
             ),
           ),
       ),

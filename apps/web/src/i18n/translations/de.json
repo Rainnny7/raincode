@@ -5188,9 +5188,6 @@
   "23fefe40b683dceb": "Barrierefreiheitsdaten",
   "6bf2a0fd092728b2": "Strukturierte Barrierefreiheitselemente wurden einbezogen, haben aber keine lesbaren Namen oder Werte.",
   "2b3277dfb1df94a4": "Die App oder das Aufnahme-Backend hat keine verifizierten Barrierefreiheitsdaten geliefert.",
-  "3346ac870da9ce10": "Geteilte Ansicht",
-  "a0d8dd62d1ad2db8": "Geteilte Ansicht beenden",
-  "31a015355ca74dc7": "Thread nicht verfügbar",
   "89052811c1c99cf6": "inaktiv",
   "912e2ec7f0916961": "ausstehend",
   "ee09132fd00f7052": "läuft",
@@ -9362,7 +9359,7 @@
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
   "bfe8496c33b2169d": "Komprimierung im Hintergrund",
-  "797edfeb8c8ebceb": "Bereitet den Worktree eines neuen Threads vor, während du tippst, damit er beim Senden bereit ist. Wenn du nicht sendest, wird er nach fünf Minuten gelöscht. Auf einem Mac bleibt außerdem ein Checkout im Cache, der beim Deaktivieren gelöscht wird.",
+  "852caba091be79ab": "Auf einem Mac neue Worktrees aus einem im T3-Home-Ordner zwischengespeicherten Checkout klonen, statt jede Datei zu schreiben. Verwendet den normalen Git-Checkout, wenn das nicht geht. Beim Ausschalten wird der Cache gelöscht.",
   "eaa192350a5a77de": "Schneller Worktree-Checkout",
   "770555c758a61386": "Löscht Tool-Aufrufe und Denkschritte dauerhaft, wenn ein Subagent 2 Tage oder ein anderer Thread 30 Tage inaktiv war, und lange Tool-Eingaben und -Ausgaben von vor einer Komprimierung nach 2 Tagen. Nachrichten und Antworten bleiben. Läuft nur, wenn die Datenbank größer als 1 GiB ist.",
   "5d4bc25be26e6736": "Alte Tool-Aufrufe löschen",
@@ -13151,7 +13148,6 @@
   "f9849d33b5718e2e": "Loslösen",
   "3929694003d683ca": "Löschen…",
   "fcdec2506ba52c87": "Organisieren",
-  "b00b84fd46d9ecba": "In geteilter Ansicht öffnen",
   "73d28359cd450c43": "Umbenennen…",
   "1d0c0c1419decff5": "Anheften",
   "aefb74928bd5de6a": "Erledigen",
@@ -13410,6 +13406,5 @@
   "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
   "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
   "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
-  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
-  "eeb632f6fe052978": "Füge deiner Auswahl eine Notiz hinzu oder lass das Feld leer"
+  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."]
 }

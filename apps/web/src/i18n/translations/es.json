@@ -5018,9 +5018,6 @@
   "23fefe40b683dceb": "Datos de accesibilidad",
   "6bf2a0fd092728b2": "Se incluyeron elementos de accesibilidad estructurados, pero no tienen nombres ni valores legibles.",
   "2b3277dfb1df94a4": "La app o el backend de captura no proporcionó datos de accesibilidad verificados.",
-  "3346ac870da9ce10": "Vista dividida",
-  "a0d8dd62d1ad2db8": "Salir de la vista dividida",
-  "31a015355ca74dc7": "Hilo no disponible",
   "89052811c1c99cf6": "inactivo",
   "912e2ec7f0916961": "pendiente",
   "ee09132fd00f7052": "en ejecución",
@@ -9121,7 +9118,7 @@
   "8c876bf61f962449": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno, en los proveedores que lo admiten. Tab lo usa en la web y el escritorio, y Espacio en el móvil. Cada uno es una solicitud extra en caché de tu plan. Los hilos abiertos pueden necesitar reiniciarse para aplicar un cambio.",
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
   "bfe8496c33b2169d": "Compactación en segundo plano",
-  "797edfeb8c8ebceb": "Prepara el worktree de un hilo nuevo mientras escribes, para que esté listo al enviar. Si no envías, se elimina a los cinco minutos. En un Mac también conserva un checkout en caché, que se elimina al desactivar esta opción.",
+  "852caba091be79ab": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de T3 en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "eaa192350a5a77de": "Checkout rápido de worktrees",
   "770555c758a61386": "Elimina de forma permanente las llamadas a herramientas y el razonamiento cuando un subagente lleva 2 días inactivo u otro hilo lleva 30 días, y las entradas y salidas largas de herramientas anteriores a una compactación después de 2 días. Los mensajes y las respuestas se conservan. Solo se ejecuta cuando la base de datos supera 1 GiB.",
   "5d4bc25be26e6736": "Eliminar llamadas a herramientas antiguas",
@@ -12897,7 +12894,6 @@
   "f9849d33b5718e2e": "Desfijar",
   "3929694003d683ca": "Eliminar…",
   "fcdec2506ba52c87": "Organizar",
-  "b00b84fd46d9ecba": "Abrir en vista dividida",
   "73d28359cd450c43": "Cambiar nombre…",
   "1d0c0c1419decff5": "Fijar",
   "aefb74928bd5de6a": "Resolver",
@@ -13156,6 +13152,5 @@
   "bb1270b2126e33f3": ["En ", ["count"], " entornos"],
   "7411bdeb7cecff5d": ["¿Cerrar la sesión de los demás clientes en ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["¿Cerrar la sesión de los demás clientes en ", ["count"], " entornos?"],
-  "5effc6199cade99e": ["Los vínculos de otros equipos dejan de funcionar: ", ["machines"], "."],
-  "eeb632f6fe052978": "Añade una nota a tu elección o déjalo en blanco"
+  "5effc6199cade99e": ["Los vínculos de otros equipos dejan de funcionar: ", ["machines"], "."]
 }

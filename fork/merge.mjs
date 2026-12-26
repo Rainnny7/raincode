@@ -1,5 +1,5 @@
 /**
- * Merges commits for the sync without checking anything out.
+ * Merges and copies commits without checking anything out.
  * @author Braydon (Rainnny)
  */
 import * as NodeChildProcess from "node:child_process";
@@ -11,9 +11,15 @@ import { formatCatalog, isCatalog, mergeCatalog } from "./catalogs.mjs";
 import { git } from "./versions.mjs";
 
 /** Two sides changed the same thing, so a person has to merge them. */
-export class MergeConflict extends Error {}
+export class MergeConflict extends Error {
+  constructor(files) {
+    super(`These files conflict: ${files.join(", ")}`);
+    this.files = files;
+  }
+}
 
-function isAncestor(ancestor, commit) {
+/** Whether a commit contains another one. */
+export function isAncestor(ancestor, commit) {
   const { status } = NodeChildProcess.spawnSync("git", [
     "merge-base",
     "--is-ancestor",
@@ -43,15 +49,14 @@ function mergeCatalogs(commit, tree, conflicts) {
     merged.push(`${mode} ${blob}\t${path}\n`);
   };
   for (const [path, { mode, stages }] of conflicts) {
-    const text =
-      isCatalog(path) && Object.keys(stages).length === 3
-        ? mergeCatalog(...stages.map(readBlob))
-        : null;
+    const versions =
+      isCatalog(path) && Object.keys(stages).length === 3 ? stages.map(readBlob) : null;
+    const text = versions && mergeCatalog(...versions);
     if (text === null) {
       remaining.add(path);
       continue;
     }
-    write(mode, path, formatCatalog(text));
+    write(mode, path, formatCatalog(text, versions[1]));
   }
   for (const line of git("diff-tree", "-r", "--diff-filter=M", commit, tree).split("\n")) {
     const [, mode, blob, path] = /^:\d+ (\d+) \w+ (\w+) M\t(.+)$/.exec(line) ?? [];
@@ -85,16 +90,13 @@ function mergeCatalogs(commit, tree, conflicts) {
   }
 }
 
-/** Merges without touching the working tree and returns the resulting commit. */
-export function merge(commit, other, label) {
-  if (isAncestor(other, commit)) {
-    return commit;
-  }
-  const result = NodeChildProcess.spawnSync(
-    "git",
-    ["merge-tree", "--write-tree", "--no-messages", commit, other],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
+/** Merges two commits in memory and returns the tree. `base` replaces their common ancestor. */
+function mergeTrees(commit, other, base) {
+  const options = ["--write-tree", "--no-messages", ...(base ? [`--merge-base=${base}`] : [])];
+  const result = NodeChildProcess.spawnSync("git", ["merge-tree", ...options, commit, other], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(`git merge-tree failed: ${result.stderr}`);
   }
@@ -108,9 +110,31 @@ export function merge(commit, other, label) {
   }
   const { tree, remaining } = mergeCatalogs(commit, conflictedTree, conflicts);
   if (remaining.size > 0) {
-    throw new MergeConflict(
-      `could not merge ${label}. These files conflict:\n\n${[...remaining].map((file) => `- \`${file}\``).join("\n")}`,
-    );
+    throw new MergeConflict([...remaining]);
   }
+  return tree;
+}
+
+/** Merges without touching the working tree and returns the resulting commit. */
+export function merge(commit, other, label) {
+  if (isAncestor(other, commit)) {
+    return commit;
+  }
+  const tree = mergeTrees(commit, other);
   return git("commit-tree", tree, "-p", commit, "-p", other, "-m", `Sync ${label}`);
+}
+
+/** Copies the change one commit made onto another, as a cherry-pick would, and keeps its author. */
+export function applyChange(commit, change, message) {
+  const tree = mergeTrees(commit, change, `${change}^`);
+  const [name, email, date] = git("log", "-1", "--format=%an%n%ae%n%aI", change).split("\n");
+  return NodeChildProcess.execFileSync("git", ["commit-tree", tree, "-p", commit, "-m", message], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: name,
+      GIT_AUTHOR_EMAIL: email,
+      GIT_AUTHOR_DATE: date,
+    },
+  }).trim();
 }

@@ -24,7 +24,6 @@ import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { readAgentWork } from "./DesktopAgentWork.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
 import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopBackendRecoveryProcess from "./DesktopBackendRecoveryProcess.ts";
@@ -154,8 +153,7 @@ export const layer = Layer.effect(
     const electronDialog = yield* ElectronDialog.ElectronDialog;
     const electronApp = yield* ElectronApp.ElectronApp;
     const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
-    const { primaryBackendStartup, databaseMigrationProgress, agentWork } =
-      yield* DesktopState.DesktopState;
+    const { primaryBackendStartup, databaseMigrationProgress } = yield* DesktopState.DesktopState;
     const recovery = yield* makeRecovery;
     // Parent instance scopes to the pool so shutdown runs stop finalizers before the OS kills backends.
     const layerScope = yield* Scope.Scope;
@@ -418,20 +416,6 @@ export const layer = Layer.effect(
       }).pipe(Effect.ensuring(finish));
     });
 
-    const list = SynchronizedRef.get(instancesRef).pipe(
-      Effect.map((instances) =>
-        Array.from(instances.values()).flatMap((entry) =>
-          entry._tag === "Active" ? [entry.instance] : [],
-        ),
-      ),
-    );
-    yield* Ref.set(
-      agentWork,
-      readAgentWork(list, configuration.currentBootstrapToken.pipe(Effect.orDie)).pipe(
-        Effect.provideService(HttpClient.HttpClient, yield* HttpClient.HttpClient),
-      ),
-    );
-
     return DesktopBackendPool.of({
       get: Effect.fn("DesktopBackendPool.get")(function (id) {
         return SynchronizedRef.get(instancesRef).pipe(
@@ -441,7 +425,13 @@ export const layer = Layer.effect(
           }),
         );
       }),
-      list,
+      list: SynchronizedRef.get(instancesRef).pipe(
+        Effect.map((instances) =>
+          Array.from(instances.values()).flatMap((entry) =>
+            entry._tag === "Active" ? [entry.instance] : [],
+          ),
+        ),
+      ),
       primary: Effect.succeed(primary),
       register,
       unregister,

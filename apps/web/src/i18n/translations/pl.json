@@ -5527,9 +5527,6 @@
   "23fefe40b683dceb": "Dane dostępności",
   "6bf2a0fd092728b2": "Uwzględniono ustrukturyzowane elementy dostępności, ale nie mają one czytelnych nazw ani wartości.",
   "2b3277dfb1df94a4": "Aplikacja lub backend przechwytywania nie udostępnił zweryfikowanych danych dostępności.",
-  "3346ac870da9ce10": "Widok podzielony",
-  "a0d8dd62d1ad2db8": "Zamknij widok podzielony",
-  "31a015355ca74dc7": "Wątek niedostępny",
   "89052811c1c99cf6": "bezczynne",
   "912e2ec7f0916961": "w kolejce",
   "ee09132fd00f7052": "w toku",
@@ -9777,7 +9774,7 @@
   "8c876bf61f962449": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze, u dostawców, którzy to obsługują. W przeglądarce i na komputerze wpisuje ją Tab, na telefonie spacja. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Otwarte wątki mogą wymagać restartu, by uwzględnić zmianę.",
   "ab8c13ed56c1c28b": "Proponuj następny prompt",
   "bfe8496c33b2169d": "Kompaktowanie w tle",
-  "797edfeb8c8ebceb": "Przygotowuje worktree nowego wątku podczas pisania, aby był gotowy w chwili wysłania. Jeśli nie wyślesz wiadomości, zostanie usunięty po pięciu minutach. Na Macu przechowuje też checkout w pamięci podręcznej, usuwany po wyłączeniu tej opcji.",
+  "852caba091be79ab": "Na Macu nowe worktree są klonowane z checkoutu przechowywanego w folderze katalogu domowego T3, zamiast zapisywać każdy plik po kolei. Gdy nie jest to możliwe, używany jest zwykły checkout gita. Wyłączenie usuwa ten cache.",
   "eaa192350a5a77de": "Szybki checkout worktree",
   "770555c758a61386": "Trwale usuwa wywołania narzędzi i rozumowanie, gdy subagent jest nieaktywny przez 2 dni, a inny wątek przez 30 dni, oraz długie dane wejściowe i wyjściowe narzędzi sprzed kompaktowania po 2 dniach. Wiadomości i odpowiedzi pozostają. Działa tylko wtedy, gdy baza danych przekracza 1 GiB.",
   "5d4bc25be26e6736": "Usuwaj stare wywołania narzędzi",
@@ -13671,7 +13668,6 @@
   "f9849d33b5718e2e": "Odepnij",
   "3929694003d683ca": "Usuń…",
   "fcdec2506ba52c87": "Uporządkuj",
-  "b00b84fd46d9ecba": "Otwórz w widoku podzielonym",
   "73d28359cd450c43": "Zmień nazwę…",
   "1d0c0c1419decff5": "Przypnij",
   "aefb74928bd5de6a": "Dokończ",
@@ -13976,6 +13972,5 @@
   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
-  "eeb632f6fe052978": "Dodaj notatkę do swojego wyboru albo zostaw to pole puste"
+  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
 }

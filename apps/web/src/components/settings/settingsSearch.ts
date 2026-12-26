@@ -19,6 +19,8 @@ import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
 import { ALERT_SOUND_SEARCH_ITEMS } from "../notificationSounds/search";
+import { SELECTION_POPUP_SEARCH_ITEMS } from "../selectionPopup/search";
+import { T3_IMPORT_SEARCH_ITEMS } from "../t3Import/search";
 import { THEME_GALLERY_SEARCH_ITEMS } from "../themeGallery/search";
 
 export type SettingsPath =
@@ -601,12 +603,7 @@ const SETTINGS_SEARCH_ITEMS = [
       msg("scroll position anchor jump bottom end last message reply start reading"),
     ],
   },
-  {
-    id: "selection-popup",
-    title: msg("Text selection popup"),
-    to: "/settings/chat",
-    searchTerms: [msg("highlight select floating toolbar cite quote side chat read aloud")],
-  },
+  ...SELECTION_POPUP_SEARCH_ITEMS,
   {
     id: "tool-call-visibility",
     title: msg("Tool calls in chat"),
@@ -1187,13 +1184,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/about",
     searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
   },
-  {
-    id: "t3-import",
-    title: msg("Move from the official app"),
-    to: "/settings/general",
-    primaryEnvironmentOnly: true,
-    searchTerms: [msg("migrate import transfer copy existing install projects chats t3 code")],
-  },
+  ...T3_IMPORT_SEARCH_ITEMS,
   {
     id: "welcome-page",
     title: msg("Welcome page"),

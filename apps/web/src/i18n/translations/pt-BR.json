@@ -4982,9 +4982,6 @@
   "23fefe40b683dceb": "Dados de acessibilidade",
   "6bf2a0fd092728b2": "Elementos de acessibilidade estruturados foram incluídos, mas não têm nomes nem valores legíveis.",
   "2b3277dfb1df94a4": "O app ou o backend de captura não forneceu dados de acessibilidade verificados.",
-  "3346ac870da9ce10": "Visualização dividida",
-  "a0d8dd62d1ad2db8": "Sair da visualização dividida",
-  "31a015355ca74dc7": "Thread indisponível",
   "89052811c1c99cf6": "ocioso",
   "912e2ec7f0916961": "pendente",
   "ee09132fd00f7052": "em execução",
@@ -9082,7 +9079,7 @@
   "8c876bf61f962449": "Mostra uma próxima mensagem prevista no editor vazio após um turno, nos provedores que oferecem suporte. Tab a usa na web e no desktop, Espaço no celular. Cada uma é uma requisição extra em cache no seu plano. Threads abertas podem precisar ser reiniciadas para aplicar uma mudança.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
   "bfe8496c33b2169d": "Compactação em segundo plano",
-  "797edfeb8c8ebceb": "Prepara o worktree de uma nova thread enquanto você digita, para que esteja pronto ao enviar. Se você não enviar, ele é excluído após cinco minutos. No Mac, também mantém um checkout em cache, excluído quando você desativa esta opção.",
+  "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "770555c758a61386": "Exclui permanentemente chamadas de ferramenta e raciocínio quando um subagente fica 2 dias inativo ou outra thread fica 30 dias, e as entradas e saídas longas de ferramentas anteriores a uma compactação após 2 dias. Mensagens e respostas permanecem. Só é executado quando o banco de dados passa de 1 GiB.",
   "5d4bc25be26e6736": "Excluir chamadas de ferramenta antigas",
@@ -12859,7 +12856,6 @@
   "f9849d33b5718e2e": "Desafixar",
   "3929694003d683ca": "Excluir…",
   "fcdec2506ba52c87": "Organizar",
-  "b00b84fd46d9ecba": "Abrir em visualização dividida",
   "73d28359cd450c43": "Renomear…",
   "1d0c0c1419decff5": "Fixar",
   "aefb74928bd5de6a": "Concluir",
@@ -13116,6 +13112,5 @@
   "bb1270b2126e33f3": ["Em ", ["count"], " ambientes"],
   "7411bdeb7cecff5d": ["Desconectar todos os outros clientes em ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Desconectar todos os outros clientes em ", ["count"], " ambientes?"],
-  "5effc6199cade99e": ["Os vínculos de outras máquinas param de funcionar: ", ["machines"], "."],
-  "eeb632f6fe052978": "Adicione uma observação à sua escolha ou deixe em branco"
+  "5effc6199cade99e": ["Os vínculos de outras máquinas param de funcionar: ", ["machines"], "."]
 }

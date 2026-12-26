@@ -56,9 +56,7 @@ import {
   type ThreadStructureTurnItem,
 } from "./models.ts";
 import { commandDisplayText } from "../work-log/commandLabel.ts";
-import { makeRowIndexes } from "./rowIndexes.ts";
 import { formatSubagentDisplayTitle } from "./subagentDisplay.ts";
-import { interruptItemIndexes } from "./threadWorkflows.ts";
 import { mSource, msg, plural, part, type Msg } from "gt-i18n";
 import { markedTextEnglish } from "../errors/translatable.ts";
 import type { M } from "gt-i18n";
@@ -68,10 +66,6 @@ const INTERRUPTIBLE_RUN_STATUSES = new Set(["preparing", "starting", "running"])
 // Preparing runs show their workspace setup instead.
 const PROVIDER_STARTING_RUN_STATUSES = new Set(["starting", "running"]);
 const LIVE_PROVIDER_SESSION_STATUSES = new Set(["ready", "running", "waiting"]);
-
-const activeItemIndexes = makeRowIndexes<ThreadStructureTurnItem>((item) =>
-  isOrchestrationV2WorkActive(item.status),
-);
 
 /** The startup a send to this instance waits on, or null when its session is live and idle. */
 export function pendingProviderStartup(
@@ -840,8 +834,7 @@ export function presentRunStop(
   let request:
     | Extract<ThreadStructure["turnItems"][number], { type: "run_interrupt_request" }>
     | undefined;
-  for (const index of interruptItemIndexes(projection.turnItems)) {
-    const item = projection.turnItems[index]!;
+  for (const item of projection.turnItems) {
     if (item.runId !== run.id || item.status === "cancelled") continue;
     if (item.type === "run_interrupt_result") return null;
     if (item.type === "run_interrupt_request") request = item;
@@ -971,11 +964,9 @@ export function deriveThreadPendingBackgroundTasks(
     projection.runs.filter((run) => LIVE_RUN_STATUSES.has(run.status)).map((run) => run.id),
   );
   const foregroundTaskIds = new Set<string>();
-  if (projection.providerThreads.some((thread) => thread.pendingBackgroundTasks?.length)) {
-    for (const item of projection.turnItems) {
-      if (item.runId === null || !liveRunIds.has(item.runId)) continue;
-      if (item.nativeItemRef?.nativeId) foregroundTaskIds.add(item.nativeItemRef.nativeId);
-    }
+  for (const item of projection.turnItems) {
+    if (item.runId === null || !liveRunIds.has(item.runId)) continue;
+    if (item.nativeItemRef?.nativeId) foregroundTaskIds.add(item.nativeItemRef.nativeId);
   }
   const latestRun =
     usageLimitRunPresentedAsLatest(projection.runs, projection.turnItems, sessionError) ??
@@ -988,9 +979,9 @@ export function deriveThreadPendingBackgroundTasks(
         (task) => !foregroundTaskIds.has(task.taskId),
       ),
     })),
-    turnItems: activeItemIndexes(projection.turnItems)
-      .map((index) => projection.turnItems[index]!)
-      .filter((item) => item.runId === null || !liveRunIds.has(item.runId)),
+    turnItems: projection.turnItems.filter(
+      (item) => item.runId === null || !liveRunIds.has(item.runId),
+    ),
     activeProviderThreadId: projection.thread.activeProviderThreadId,
     hasActiveRun: false,
     runs: projection.runs,

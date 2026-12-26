@@ -12,7 +12,6 @@ import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type {
   OrchestrationV2Command,
-  OrchestrationV2DelegatedFrom,
   OrchestrationV2LinkedSender,
   OrchestrationV2Notification,
   OrchestrationV2RemoteTaskChild,
@@ -26,7 +25,6 @@ import type {
   ProviderInteractionMode,
   ProviderUserInputAnswers,
   RuntimeMode,
-  UserInputNotes,
 } from "@t3tools/contracts/providerPolicy";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
@@ -172,8 +170,6 @@ export const Thread = {
       readonly interactionMode?: ProviderInteractionMode;
       readonly branch?: string;
       readonly worktreePath?: string;
-      /** Makes the thread a task delegated from a linked environment. */
-      readonly delegatedFrom?: OrchestrationV2DelegatedFrom;
     } = {},
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
@@ -191,12 +187,6 @@ export const Thread = {
         interactionMode: options.interactionMode ?? "default",
         branch: options.branch ?? null,
         worktreePath: options.worktreePath ?? null,
-        ...(options.delegatedFrom === undefined
-          ? {}
-          : {
-              linkOrigin: { sessionId: "link-session", label: "Linked environment" },
-              delegatedFrom: options.delegatedFrom,
-            }),
         createdBy: "user",
         creationSource: "web",
       }),
@@ -631,7 +621,6 @@ export const Thread = {
     input: {
       readonly decision?: ProviderApprovalDecision;
       readonly answers?: ProviderUserInputAnswers;
-      readonly notesByQuestionId?: UserInputNotes;
       readonly feedback?: string;
     },
   ): CommandBuilder => ({

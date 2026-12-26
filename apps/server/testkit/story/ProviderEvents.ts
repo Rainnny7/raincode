@@ -18,7 +18,6 @@ import type {
   OrchestrationV2RuntimeRequest,
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
-  OrchestrationV2UserInputQuestion,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -409,12 +408,7 @@ export const ProviderEvents = {
 
   userInputRequest: (
     threadId: ThreadId,
-    input: {
-      readonly id: string;
-      readonly responseMode?: "live" | "message";
-      /** Shows the question's card; a live one is releasable, as Claude's AskUserQuestion is. */
-      readonly questions?: ReadonlyArray<OrchestrationV2UserInputQuestion>;
-    },
+    input: { readonly id: string; readonly responseMode?: "live" | "message" },
   ) =>
     builder(
       threadId,
@@ -422,15 +416,8 @@ export const ProviderEvents = {
       Effect.fn("Story.Provider.userInputRequest")(function* (turn) {
         const now = yield* DateTime.now;
         const requestId = RuntimeRequestId.make(input.id);
-        const live = input.responseMode !== "message";
-        const capability = live
-          ? {
-              type: "live" as const,
-              providerSessionId: turn.providerSessionId,
-              ...(input.questions === undefined ? {} : { releasable: true }),
-            }
-          : { type: "message" as const };
-        if (live && input.questions === undefined) {
+        if (input.responseMode !== "message") {
+          const capability = { type: "live" as const, providerSessionId: turn.providerSessionId };
           return {
             events: [runtimeRequest(turn, requestId, "user_input", capability, now)],
             ingested: runtimeRequestIs(turn, requestId),
@@ -439,7 +426,7 @@ export const ProviderEvents = {
         const itemId = TurnItemId.make(`item:${input.id}`);
         return {
           events: [
-            runtimeRequest(turn, requestId, "user_input", capability, now),
+            runtimeRequest(turn, requestId, "user_input", { type: "message" }, now),
             {
               type: "turn_item.updated",
               driver: turn.driver,
@@ -457,8 +444,8 @@ export const ProviderEvents = {
                 status: "waiting",
                 title: null,
                 requestId,
-                questions: [...(input.questions ?? [])],
-                ...(live ? {} : { responseMode: "message" as const }),
+                questions: [],
+                responseMode: "message",
                 startedAt: now,
                 completedAt: null,
                 updatedAt: now,

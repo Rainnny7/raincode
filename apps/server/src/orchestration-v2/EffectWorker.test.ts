@@ -105,10 +105,7 @@ function makeExecutorLayer(input: {
     ),
     Layer.succeed(
       RuntimeRequestService.RuntimeRequestServiceV2,
-      RuntimeRequestService.RuntimeRequestServiceV2.of({
-        respond: () => Effect.void,
-        release: () => Effect.void,
-      }),
+      RuntimeRequestService.RuntimeRequestServiceV2.of({ respond: () => Effect.void }),
     ),
     Layer.succeed(
       CheckpointRollbackService.CheckpointRollbackServiceV2,

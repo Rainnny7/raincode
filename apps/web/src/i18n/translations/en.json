@@ -4524,9 +4524,6 @@
   "23fefe40b683dceb": "Accessibility data",
   "6bf2a0fd092728b2": "Structured accessibility elements were included, but they have no readable names or values.",
   "2b3277dfb1df94a4": "The app or capture backend did not provide verified accessibility data.",
-  "3346ac870da9ce10": "Split view",
-  "a0d8dd62d1ad2db8": "Exit split view",
-  "31a015355ca74dc7": "Thread unavailable",
   "89052811c1c99cf6": "idle",
   "912e2ec7f0916961": "pending",
   "ee09132fd00f7052": "running",
@@ -8590,7 +8587,7 @@
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
   "bfe8496c33b2169d": "Background compaction",
-  "797edfeb8c8ebceb": "Prepares a new thread’s worktree while you type, so it’s ready when you send. If you don’t send, it’s deleted after five minutes. On a Mac, also keeps a cached checkout, which is deleted when you turn this off.",
+  "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
   "770555c758a61386": "Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB.",
   "5d4bc25be26e6736": "Delete old tool calls",
@@ -12367,7 +12364,6 @@
   "f9849d33b5718e2e": "Unpin",
   "3929694003d683ca": "Delete…",
   "fcdec2506ba52c87": "Organize",
-  "b00b84fd46d9ecba": "Open in split view",
   "73d28359cd450c43": "Rename…",
   "1d0c0c1419decff5": "Pin",
   "aefb74928bd5de6a": "Settle",
@@ -12622,6 +12618,5 @@
   "bb1270b2126e33f3": ["On ", ["count"], " environments"],
   "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
-  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."],
-  "eeb632f6fe052978": "Add a note to your choice, or leave this blank"
+  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."]
 }

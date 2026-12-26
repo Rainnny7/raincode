@@ -118,11 +118,11 @@ function print(value, column, indent) {
 }
 
 /**
- * Rewrites a file that mixes the old and new formatting in the new one. `stable` stays on the old
- * one until its official release changes, and the release check rejects a mix.
+ * Rewrites a file in the new formatting when it, or `previous`, already uses that. `stable` stays on
+ * the old one until its official release changes, and the release check rejects a mix.
  */
-export function formatCatalog(text) {
-  if (!WIDE_LIST.test(text)) {
+export function formatCatalog(text, previous = "") {
+  if (!WIDE_LIST.test(text) && !WIDE_LIST.test(previous)) {
     return text;
   }
   const entries = [...readEntries(text)].map(([key, entry]) => {

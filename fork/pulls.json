@@ -1,0 +1,89 @@
+[
+  {
+    "number": 64765,
+    "title": "Voice input no longer turns down your microphone for other apps",
+    "channels": ["stable", "nightly"]
+  },
+  {
+    "number": 65050,
+    "title": "Git reads on Windows start fewer extra processes",
+    "channels": ["stable", "nightly"]
+  },
+  {
+    "number": 64477,
+    "title": "Checkpoints work on Windows when a folder holds a file named NUL",
+    "channels": ["stable", "nightly"]
+  },
+  {
+    "number": 64760,
+    "title": "Claude's PowerShell commands that mention #Requires no longer stall Full access",
+    "channels": ["stable", "nightly"]
+  },
+  {
+    "number": 59782,
+    "title": "The selection toolbar no longer covers the selected text",
+    "channels": ["stable", "nightly"]
+  },
+  {
+    "number": 65061,
+    "title": "A parent agent hears when its delegated task waits for an approval",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 64710,
+    "title": "An unanswered Claude question no longer blocks queued messages",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 64717,
+    "title": "Every subagent request alerts you, not only the first",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 63905,
+    "title": "Answers you typed to an agent's question survive a reload",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 63847,
+    "title": "Long threads stay fast while an agent works",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 56559,
+    "title": "New worktrees are prepared while you type",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 56504,
+    "title": "Threads catch up faster, with quicker small database reads",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 65037,
+    "title": "Split view: read and reply to up to four threads side by side",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 64944,
+    "title": "Windows thread notifications go away by themselves and respect Do Not Disturb",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 63532,
+    "title": "Finish in background: quit while agents work, and the app closes once they are done",
+    "channels": ["nightly"]
+  },
+  {
+    "number": 47925,
+    "title": "Agents receive the notes you add to a picked answer",
+    "channels": ["nightly"],
+    "needs": [64710]
+  },
+  {
+    "number": 47929,
+    "title": "Notes on answers: add a note to the option you pick when an agent asks a question",
+    "channels": ["nightly"],
+    "needs": [47925]
+  }
+]

@@ -599,10 +599,7 @@ const makeEventStore = Effect.gen(function* () {
         input.commandId !== undefined
           ? sql`INDEXED BY idx_orch_events_command_id`
           : input.onlyAgentEvents === true
-            ? // SQLite can otherwise pick an index that walks every thread's events.
-              input.threadId === undefined
-              ? sql``
-              : sql`INDEXED BY idx_orchestration_events_agent_stream_sequence`
+            ? sql``
             : sql`INDEXED BY idx_orchestration_events_application_high_water`
       }
       WHERE sequence > ${input.afterSequence}

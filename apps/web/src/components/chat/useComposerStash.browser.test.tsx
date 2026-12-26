@@ -60,7 +60,6 @@ function queuedEditInput(
     composerThreadContexts: [],
     attachmentTargetKey: target,
     isComposerDraftTargetOpen: () => true,
-    composerFormRef: { current: null },
     composerEditorRef: { current: null },
     isRevertingCheckpoint: () => false,
     pendingThreadImportsRef: { current: new Map() },

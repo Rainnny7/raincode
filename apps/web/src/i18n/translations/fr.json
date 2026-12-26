@@ -5049,9 +5049,6 @@
   "23fefe40b683dceb": "Données d’accessibilité",
   "6bf2a0fd092728b2": "Des éléments d’accessibilité structurés ont été inclus, mais ils n’ont aucun nom ni aucune valeur lisible.",
   "2b3277dfb1df94a4": "L’app ou le backend de capture n’a pas fourni de données d’accessibilité vérifiées.",
-  "3346ac870da9ce10": "Vue fractionnée",
-  "a0d8dd62d1ad2db8": "Quitter la vue fractionnée",
-  "31a015355ca74dc7": "Fil indisponible",
   "89052811c1c99cf6": "inactif",
   "912e2ec7f0916961": "en attente",
   "ee09132fd00f7052": "en cours",
@@ -9173,7 +9170,7 @@
   "8c876bf61f962449": "Affiche un prochain message suggéré dans la zone de saisie vide après un tour, pour les fournisseurs qui le prennent en charge. Tab l’utilise sur le web et le bureau, Espace sur mobile. Chaque suggestion est une requête en cache supplémentaire sur votre forfait. Les fils ouverts peuvent nécessiter un redémarrage pour appliquer un changement.",
   "ab8c13ed56c1c28b": "Suggérer le prochain prompt",
   "bfe8496c33b2169d": "Compactage en arrière-plan",
-  "797edfeb8c8ebceb": "Prépare le worktree d’un nouveau fil pendant que vous écrivez, pour qu’il soit prêt à l’envoi. Sans envoi, il est supprimé au bout de cinq minutes. Sur Mac, conserve aussi un checkout en cache, supprimé quand vous désactivez cette option.",
+  "852caba091be79ab": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier T3 home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
   "770555c758a61386": "Supprime définitivement les appels d’outils et le raisonnement après 2 jours d’inactivité d’un sous-agent ou 30 jours pour un autre fil, et les longues entrées et sorties d’outils antérieures à un compactage après 2 jours. Les messages et les réponses restent. S’exécute seulement quand la base de données dépasse 1 Gio.",
   "5d4bc25be26e6736": "Supprimer les anciens appels d’outils",
@@ -12960,7 +12957,6 @@
   "f9849d33b5718e2e": "Désépingler",
   "3929694003d683ca": "Supprimer…",
   "fcdec2506ba52c87": "Organiser",
-  "b00b84fd46d9ecba": "Ouvrir en vue fractionnée",
   "73d28359cd450c43": "Renommer…",
   "1d0c0c1419decff5": "Épingler",
   "aefb74928bd5de6a": "Clore",
@@ -13215,6 +13211,5 @@
   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
-  "eeb632f6fe052978": "Ajoutez une note à votre choix, ou laissez vide"
+  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
 }

@@ -1,19 +1,12 @@
-import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { AnyRouter } from "@tanstack/react-router";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type {
-  DesktopThreadNotification,
-  DesktopThreadNotificationTarget,
-} from "@t3tools/contracts/ipc";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { mSource } from "gt-react";
-import { createElement } from "react";
 import { expect, it, vi } from "vite-plus/test";
 
-import { fakeTimers, render, stubGlobal } from "../../test/render";
+import { fakeTimers, stubGlobal } from "../../test/render";
 import { RELEASED_COMPLETION_GRACE_MS } from "./ThreadNotificationCoordinator.logic";
 
 const state = vi.hoisted(() => ({
@@ -42,14 +35,12 @@ vi.mock(import("./ui/toast"), async (original) => {
 });
 vi.mock(import("../state/shell"), async (original) => {
   const actual = await original();
-  const { make } = await import("effect/reactivity/Atom");
   return {
     ...actual,
     environmentShell: {
       ...actual.environmentShell,
       stateValueAtom: ((id: string) => shellAtom(id)) as never,
     },
-    liveShellEnvironmentIdsAtom: make((get) => new Set(get(environmentIdsAtom))) as never,
   };
 });
 vi.mock(import("../state/presentation"), async (original) => {
@@ -72,9 +63,6 @@ vi.mock(import("../state/threads"), async (original) => {
     environmentThreadShells: {
       ...actual.environmentThreadShells,
       pendingSubagentRequestsAtom: (() => noRequestsAtom) as never,
-      get quietThreadShellsAtom() {
-        return rowsAtom as never;
-      },
       get delegatedUnderParentAtom() {
         return noDelegatedAtom as never;
       },
@@ -115,17 +103,12 @@ vi.mock(import("../threadNotifications"), async (original) => ({
 }));
 
 import { useUiStateStore } from "../uiStateStore";
-import {
-  BackgroundThreadAnnouncer,
-  startBackgroundThreadAnnouncements,
-} from "./BackgroundThreadAnnouncer";
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 
 let registry: AtomRegistry.AtomRegistry;
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
 const environmentIdsAtom = Atom.make<ReadonlyArray<string>>([]);
-const noRequestsAtom = Atom.make<ReadonlyMap<string, object>>(new Map());
-const rowsAtom = Atom.make<ReadonlyArray<object>>([]);
+const noRequestsAtom = Atom.make<ReadonlyMap<string, "approval" | "user_input">>(new Map());
 const noDelegatedAtom = Atom.make<ReadonlySet<string>>(new Set<string>());
 const projectsAtom = Atom.make(
   ["project", "other"].map((id) => ({
@@ -156,16 +139,6 @@ class TestNotification extends EventTarget {
     super();
     TestNotification.sent.push(this);
   }
-}
-
-function pendingDelivery() {
-  let resolve!: (shown: boolean) => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<boolean>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
 }
 
 const thread = {
@@ -290,7 +263,6 @@ function setup() {
   return {
     start: () => {
       stack.defer(startThreadNotifications(testRegistry, router));
-      stack.defer(startBackgroundThreadAnnouncements(testRegistry, router, mSource));
     },
     setEnvironmentIds: (ids: ReadonlyArray<string>) => testRegistry.set(environmentIdsAtom, ids),
     openThread: (environmentId: string, threadId: string) => {
@@ -304,39 +276,20 @@ function setup() {
   };
 }
 
-it("alerts for a request added while a cursor-only snapshot keeps the thread list", async () => {
-  await using screen = await render(createElement(BackgroundThreadAnnouncer));
+it("notifies for a request added while a cursor-only snapshot keeps the thread list", async () => {
   await using app = setup();
   const initial = shell();
-  app.setEnvironmentIds([]);
-  state.shells.set("one", initial);
-  const row = (request: "approval" | null) =>
-    registry.set(rowsAtom, [
-      presentThreadShell(EnvironmentId.make("one"), toV2ThreadShell(thread) as never, request),
-    ]);
-  row(null);
-  app.start();
-  // Environments can connect after the start.
   app.setEnvironmentIds(["one"]);
+  state.shells.set("one", initial);
+  app.start();
 
   state.shells.set("one", {
     ...initial,
     snapshot: Option.map(initial.snapshot, (value) => ({ ...value, snapshotSequence: 1 })),
   });
-  const ask = (ids: object) =>
-    registry.set(noRequestsAtom, new Map([["thread", { kind: "approval", ids }]]));
-  const spoken = () => screen.container.textContent;
-  ask({ first: true });
-  row("approval");
-  expect(spoken()).toBe("Needs approval: Test thread");
+  registry.set(noRequestsAtom, new Map([["thread", "approval"]]));
   await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
   expect(TestNotification.sent[0]?.title).toBe("Approval needed");
-
-  // A second subagent asks while the first still waits, so the parent's row stays the same.
-  ask({ first: true, second: true });
-  // The live region marks a repeat with a trailing space.
-  expect(spoken()).toBe("Needs approval: Test thread\u00A0");
-  await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
 });
 
 it.each(["hasPendingApprovals"] as const)(
@@ -379,135 +332,6 @@ it.each(["hasPendingApprovals"] as const)(
     expect(TestNotification.sent.map(({ title }) => title)).toEqual([title, title]);
   },
 );
-
-it("uses native Windows completion notifications without a persistent browser banner", async () => {
-  await using app = setup();
-  const show = vi.fn<(notification: DesktopThreadNotification) => Promise<boolean>>(
-    async () => true,
-  );
-  const close = vi.fn(async () => undefined);
-  let activate: ((target: DesktopThreadNotificationTarget) => void) | undefined;
-  using _bridge = stubGlobal("desktopBridge", {
-    getClientPlatform: () => "win32",
-    showThreadNotification: show,
-    closeThreadNotification: close,
-    setThreadNotificationReady: async () => true,
-    onThreadNotificationActivated: (
-      listener: (target: DesktopThreadNotificationTarget) => void,
-    ) => {
-      activate = listener;
-      return () => {
-        activate = undefined;
-      };
-    },
-    onNotificationBadgeClear: () => () => undefined,
-  });
-  app.start();
-  using _timers = fakeTimers();
-  state.shells.set(
-    "one",
-    shell({
-      latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" },
-    }),
-  );
-  await vi.runOnlyPendingTimersAsync();
-  expect(show).toHaveBeenCalledWith(
-    expect.objectContaining({
-      environmentId: "one",
-      threadId: "thread",
-      title: "Thread completed",
-      body: "Test thread",
-    }),
-  );
-  expect(TestNotification.sent).toEqual([]);
-  const shown = show.mock.calls[0]![0];
-  activate!({ id: shown.id, environmentId: shown.environmentId, threadId: shown.threadId });
-  expect(state.navigate).toHaveBeenCalledWith({
-    to: "/$environmentId/$threadId",
-    params: { environmentId: "one", threadId: "thread" },
-  });
-  expect(state.badge).toHaveBeenLastCalledWith(0);
-});
-
-it("falls back to a tracked browser notification when native delivery fails", async () => {
-  await using app = setup();
-  state.mode = "notifications-and-sound";
-  const delivery = pendingDelivery();
-  const show = vi.fn<(notification: DesktopThreadNotification) => Promise<boolean>>(
-    () => delivery.promise,
-  );
-  const close = vi.fn(async () => undefined);
-  using _bridge = stubGlobal("desktopBridge", {
-    getClientPlatform: () => "win32",
-    showThreadNotification: show,
-    closeThreadNotification: close,
-    setThreadNotificationReady: async () => true,
-    onThreadNotificationActivated: () => () => undefined,
-    onNotificationBadgeClear: () => () => undefined,
-    revealWindow: async () => undefined,
-  });
-  app.start();
-  state.badge.mockClear();
-  state.shells.set("one", shell({ hasPendingApprovals: true }));
-  await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(1));
-  const shown = show.mock.calls[0]![0];
-  delivery.resolve(false);
-  await delivery.promise.catch(() => undefined);
-
-  expect(TestNotification.sent).toHaveLength(1);
-  const notification = TestNotification.sent[0]!;
-  expect(notification.title).toBe("Approval needed");
-  expect(notification.options).toMatchObject({
-    body: "Test thread",
-    tag: expect.stringContaining(shown.tag),
-  });
-  expect(state.badge).toHaveBeenLastCalledWith(1);
-  expect(state.badge.mock.calls).not.toContainEqual([0]);
-  expect(state.sound).toHaveBeenCalledTimes(1);
-  expect(close).toHaveBeenCalledWith(shown.id);
-  notification.dispatchEvent(new Event("click"));
-  expect(state.navigate).toHaveBeenCalledWith({
-    to: "/$environmentId/$threadId",
-    params: { environmentId: "one", threadId: "thread" },
-  });
-  state.mode = "off";
-  app.changeSettings();
-  expect(notification.close).toHaveBeenCalled();
-  expect(state.badge).toHaveBeenLastCalledWith(0);
-});
-
-it("does not let a replaced native delivery failure replace the newer notification", async () => {
-  await using app = setup();
-  const delivery = pendingDelivery();
-  const show = vi
-    .fn<(notification: DesktopThreadNotification) => Promise<boolean>>(async () => true)
-    .mockReturnValueOnce(delivery.promise);
-  const close = vi.fn(async () => undefined);
-  using _bridge = stubGlobal("desktopBridge", {
-    getClientPlatform: () => "win32",
-    showThreadNotification: show,
-    closeThreadNotification: close,
-    setThreadNotificationReady: async () => true,
-    onThreadNotificationActivated: () => () => undefined,
-    onNotificationBadgeClear: () => () => undefined,
-  });
-  app.start();
-  state.shells.set("one", shell({ hasPendingApprovals: true }));
-  state.shells.set("one", shell({ hasPendingApprovals: true, pendingRequestId: "request-2" }));
-  await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(2));
-  const replaced = show.mock.calls[0]![0];
-  const current = show.mock.calls[1]![0];
-  delivery.reject(new Error("old delivery failed"));
-  await delivery.promise.catch(() => undefined);
-
-  expect(TestNotification.sent).toEqual([]);
-  expect(close).toHaveBeenCalledWith(replaced.id);
-  expect(close).not.toHaveBeenCalledWith(current.id);
-  expect(state.badge).toHaveBeenLastCalledWith(1);
-  state.mode = "off";
-  app.changeSettings();
-  expect(close).toHaveBeenCalledWith(current.id);
-});
 
 it.each([false])(
   "presents one completion when a monitor ends with a final wake (disconnected: %s)",

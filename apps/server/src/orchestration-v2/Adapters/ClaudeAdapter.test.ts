@@ -1853,34 +1853,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
 
         const safetyReason =
           "Dangerous rm operation not ruled out — the shell may read this command differently than it was parsed";
-        const shell = {
-          toolName: "Bash",
-          command: "for pair in a b; do echo $pair; done",
-          reason: safetyReason,
-        };
-        for (const [index, { askRule, toolName, command, reason }] of [
-          { ...shell, askRule: false },
-          // Claude Code 2.1.358 sends no reason with its PowerShell check.
-          {
-            toolName: "PowerShell",
-            command: "Write-Output '#requires'",
-            reason: undefined,
-            askRule: false,
-          },
-          { ...shell, askRule: true },
+        for (const [index, { askRule, reason }] of [
+          { askRule: false, reason: safetyReason },
+          { askRule: true, reason: safetyReason },
         ].entries()) {
           const decision = yield* h.claude
             .requestToolPermission({
-              toolName,
-              toolInput: { command },
+              toolName: "Bash",
+              toolInput: { command: "for pair in a b; do echo $pair; done" },
               toolUseID: `tool-shell-safety-${index}`,
-              ...(reason === undefined ? {} : { decisionReason: `\u001b[33m${reason}\u001b[39m` }),
+              decisionReason: `\u001b[33m${reason}\u001b[39m`,
               suppressAlwaysAllowRule: true,
               ...(askRule
                 ? {
                     matchedAskRule: {
                       source: "userSettings" as const,
-                      toolName,
+                      toolName: "Bash",
                       ruleContent: "*",
                     },
                   }
@@ -1899,7 +1887,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
           if (first.type === "decision") {
             assert.equal(first.result?.behavior, "deny");
             if (first.result?.behavior === "deny") {
-              assert.include(first.result.message, reason ?? "PowerShell safety check denied");
+              assert.include(first.result.message, reason);
               assert.notInclude(first.result.message, "\u001b[");
             }
           } else {
@@ -1935,7 +1923,6 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         yield* h.runtime.respondToRuntimeRequest({
           requestId: questionReq.id,
           answers: { [longQuestion]: ["Production", "Staging"] },
-          notesByQuestionId: { [longQuestion]: "Staging first" },
         });
         assert.deepEqual(yield* Fiber.join(questionResult), {
           behavior: "allow",
@@ -1952,30 +1939,8 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
               },
             ],
             answers: { [longQuestion]: "Production, Staging" },
-            annotations: { [longQuestion]: { notes: "Staging first" } },
           },
           toolUseID: "tool-question-full-access",
-        });
-
-        // Released unanswered, a question must not look answered to Claude.
-        const releasedResult = yield* h.claude
-          .requestToolPermission({
-            toolName: "AskUserQuestion",
-            toolInput: { questions: [{ header: "Ship", question: "Ship it?", options: [] }] },
-            toolUseID: "tool-question-released",
-          })
-          .pipe(Effect.forkScoped);
-        const releasedReq = yield* h.harness.awaitRequest(
-          (r) => r.kind === "user_input" && r.id !== questionReq.id,
-        );
-        assert.propertyVal(releasedReq.responseCapability, "releasable", true);
-        yield* h.runtime.respondToRuntimeRequest({
-          requestId: releasedReq.id,
-          feedback: "Not answered yet.",
-        });
-        assert.deepEqual(yield* Fiber.join(releasedResult), {
-          behavior: "deny",
-          message: "Not answered yet.",
         });
 
         const longPlan = `# Deployment plan\n\n${"Validate every region before promotion.\n".repeat(120)}`;
@@ -2006,10 +1971,8 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
           )
           .pipe(Effect.forkScoped);
         const dialogReq = yield* h.harness.awaitRequest(
-          (r) => r.kind === "user_input" && r.id !== questionReq.id && r.id !== releasedReq.id,
+          (r) => r.kind === "user_input" && r.id !== questionReq.id,
         );
-        // A message sent later cannot answer this dialog, so it keeps waiting.
-        assert.notProperty(dialogReq.responseCapability, "releasable");
         const dialogNode = h.harness
           .eventsOf("node.updated")
           .find((e) => e.node.id === dialogReq.nodeId);

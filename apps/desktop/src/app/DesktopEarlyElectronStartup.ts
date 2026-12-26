@@ -84,8 +84,6 @@ const WAYLAND_COLOR_MANAGER_FEATURE = "WaylandWpColorManagerV1";
 // Chromium 152 copies a whole font file into shared memory for every variable-font instance
 // it serves (Noto CJK collections are 30-55 MiB each); the legacy font path shares the file.
 const FONT_DATA_SERVICE_FEATURE = "FontDataServiceLinux";
-// Voice input would otherwise lower the system microphone volume and leave it lowered.
-const INPUT_VOLUME_FEATURE = "WebRtcAllowInputVolumeAdjustment";
 // Electron 44 leaves the signal behind a WebAssembly trap unhandled on Linux, which kills the page
 // (electron/electron#56025, fixed in 46). Without this feature V8 checks bounds in code instead.
 const WASM_TRAP_HANDLER_FEATURE = "WebAssemblyTrapHandler";
@@ -130,8 +128,7 @@ const hasBrokenColorManager = (readHyprctlVersionJson: () => string): boolean =>
   }
 };
 
-export function resolveDisableFeaturesSwitch(input: {
-  readonly platform: NodeJS.Platform;
+export function resolveLinuxDisableFeaturesSwitch(input: {
   readonly env: NodeJS.ProcessEnv;
   readonly ozonePlatform: string | null;
   readonly enableFeatures: string | null;
@@ -141,8 +138,8 @@ export function resolveDisableFeaturesSwitch(input: {
   const enabled = featureListNames(input.enableFeatures);
   const disabled = featureListNames(input.disableFeatures);
   const additions = [
-    INPUT_VOLUME_FEATURE,
-    ...(input.platform === "linux" ? [FONT_DATA_SERVICE_FEATURE, WASM_TRAP_HANDLER_FEATURE] : []),
+    FONT_DATA_SERVICE_FEATURE,
+    WASM_TRAP_HANDLER_FEATURE,
     ...(input.ozonePlatform === "wayland" &&
     isHyprlandSession(input.env) &&
     hasBrokenColorManager(input.readHyprctlVersionJson)

@@ -18,7 +18,6 @@ import { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV
 import {
   ProviderApprovalDecision,
   ProviderUserInputAnswers,
-  UserInputNotes,
 } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -107,12 +106,6 @@ export const OrchestrationEffectRequestV2 = Schema.Union([
     decision: Schema.optional(ProviderApprovalDecision),
     feedback: Schema.optional(Schema.String),
     answers: Schema.optional(ProviderUserInputAnswers),
-    notesByQuestionId: Schema.optional(UserInputNotes),
-  }),
-  Schema.Struct({
-    type: Schema.Literal("runtime-request.release"),
-    providerSessionId: ProviderSessionId,
-    requestId: RuntimeRequestId,
   }),
   Schema.Struct({
     type: Schema.Literal("provider-thread.rollback"),
@@ -179,7 +172,6 @@ export const PROCESS_BOUND_EFFECT_TYPES = [
   "provider-turn.steer",
   "provider-turn.restart",
   "runtime-request.respond",
-  "runtime-request.release",
 ] as const satisfies ReadonlyArray<OrchestrationEffectRequestV2["type"]>;
 
 export const EFFECT_LANES = ["control", "turns", "titles", "housekeeping"] as const;
@@ -189,7 +181,6 @@ export type EffectLane = (typeof EFFECT_LANES)[number];
 const EFFECT_LANE_BY_TYPE: Record<OrchestrationEffectRequestV2["type"], EffectLane> = {
   "provider-turn.interrupt": "control",
   "runtime-request.respond": "control",
-  "runtime-request.release": "control",
   "provider-session.detach": "control",
   "provider-session.apply-model-selection": "control",
   "provider-session.apply-thread-title": "control",

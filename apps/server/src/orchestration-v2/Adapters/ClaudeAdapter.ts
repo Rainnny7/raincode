@@ -5728,13 +5728,13 @@ export function claudeMcpElicitationAcceptance(
   return { action: "accept", content };
 }
 
-const awaitClaudeUserInputResponse = Effect.fn("awaitClaudeUserInputResponse")(function* (
-  response: Deferred.Deferred<ClaudeUserInputResponse>,
+const awaitClaudeUserInputAnswers = Effect.fn("awaitClaudeUserInputAnswers")(function* (
+  answers: Deferred.Deferred<ProviderUserInputAnswers>,
   signal: AbortSignal,
 ) {
   return yield* Effect.raceFirst(
-    Deferred.await(response),
-    awaitAbort(signal).pipe(Effect.as<ClaudeUserInputResponse>({})),
+    Deferred.await(answers),
+    awaitAbort(signal).pipe(Effect.as<ProviderUserInputAnswers>({})),
   );
 });
 
@@ -6663,12 +6663,6 @@ type ClaudeApprovalResponse = {
   readonly feedback?: string;
 };
 
-/** `feedback` in place of answers tells Claude why the question ends unanswered. */
-type ClaudeUserInputResponse = Pick<
-  ProviderAdapter.ProviderAdapterRuntimeRequestResponseInput,
-  "answers" | "feedback" | "notesByQuestionId"
->;
-
 type PendingClaudeRuntimeRequest =
   | {
       readonly type: "approval";
@@ -6677,7 +6671,7 @@ type PendingClaudeRuntimeRequest =
     }
   | {
       readonly type: "user_input";
-      readonly response: Deferred.Deferred<ClaudeUserInputResponse, never>;
+      readonly answers: Deferred.Deferred<ProviderUserInputAnswers, never>;
     };
 
 function claudeUserInputQuestions(input: unknown): ReadonlyArray<OrchestrationV2UserInputQuestion> {
@@ -6726,19 +6720,6 @@ function claudeUserInputQuestions(input: unknown): ReadonlyArray<OrchestrationV2
       },
     ];
   });
-}
-
-function claudeSdkUserInputAnnotations(
-  notesByQuestionId: ClaudeUserInputResponse["notesByQuestionId"],
-): Pick<AskUserQuestionInput, "annotations"> {
-  const notes = Object.entries(notesByQuestionId ?? {});
-  return notes.length === 0
-    ? {}
-    : {
-        annotations: Object.fromEntries(
-          notes.map(([question, note]) => [question, { notes: note }]),
-        ),
-      };
 }
 
 function claudeSdkUserInputAnswers(
@@ -11323,7 +11304,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           readonly presentation?: ReturnType<typeof claudeApprovalPresentation>;
 
           readonly questions?: ReadonlyArray<OrchestrationV2UserInputQuestion>;
-          readonly releasable?: boolean;
         }) {
           const createdAt = yield* DateTime.now;
           const requestId = yield* idAllocator.allocate.runtimeRequest({
@@ -11392,7 +11372,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ...(input.questions === undefined && input.requestKind !== "mcp-elicitation"
                 ? { supportsFeedback: true }
                 : {}),
-              ...(input.releasable === true ? { releasable: true } : {}),
             },
             createdAt,
             resolvedAt: null,
@@ -15820,11 +15799,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
 
           if (toolName === "AskUserQuestion") {
-            const questions = claudeUserInputQuestions(nativeToolInput).map((question) =>
-              options?.startToolCall !== false && question.options.length > 0
-                ? { ...question, supportsNote: true }
-                : question,
-            );
+            const questions = claudeUserInputQuestions(nativeToolInput);
             const artifacts = yield* buildApprovalRequestArtifacts({
               context,
               nativeItemId: nativeRequestId,
@@ -15835,15 +15810,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 : {}),
               requestKind: "user_input",
               questions,
-              // The resume dialog is a control request: a later message cannot answer it.
-              releasable: options?.startToolCall !== false,
             });
-            const response = yield* Deferred.make<ClaudeUserInputResponse, never>();
+            const answers = yield* Deferred.make<ProviderUserInputAnswers, never>();
             yield* Ref.update(pendingRuntimeRequests, (current) => {
               const updated = new Map(current);
               updated.set(String(artifacts.request.id), {
                 type: "user_input",
-                response,
+                answers,
               });
               return updated;
             });
@@ -15867,8 +15840,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ],
               { concurrency: 1 },
             );
-            const { answers, feedback, notesByQuestionId } = yield* awaitClaudeUserInputResponse(
-              response,
+            const resolvedAnswers = yield* awaitClaudeUserInputAnswers(
+              answers,
               callbackOptions.signal,
             ).pipe(
               Effect.ensuring(
@@ -15879,18 +15852,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 }),
               ),
             );
-            if (!(yield* Deferred.isDone(response))) yield* cancelWithdrawnRequest(artifacts);
-            return callbackOptions.signal.aborted || feedback !== undefined
+            if (!(yield* Deferred.isDone(answers))) yield* cancelWithdrawnRequest(artifacts);
+            return callbackOptions.signal.aborted
               ? ({
                   behavior: "deny",
-                  message: feedback ?? "User cancelled tool execution.",
+                  message: "User cancelled tool execution.",
                 } satisfies PermissionResult)
               : ({
                   behavior: "allow",
                   updatedInput: {
                     questions: toolInput.questions,
-                    answers: claudeSdkUserInputAnswers(answers ?? {}),
-                    ...claudeSdkUserInputAnnotations(notesByQuestionId),
+                    answers: claudeSdkUserInputAnswers(resolvedAnswers),
                   },
                   toolUseID: callbackOptions.toolUseID,
                 } satisfies PermissionResult);
@@ -15954,27 +15926,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             return {
               behavior: "deny",
               message: `Claude Code's removal safety check denied this command; the user did not reject it. The command did not run. Do not bypass the check by splitting the removal, putting it in a script, or using another tool or shell. If the warning below supplies a safe rewrite, use it and let the same check evaluate it. Otherwise continue the rest of the task without the removal and tell the user what you needed to delete and why. Warning: ${safetyReason}`,
-              toolUseID: callbackOptions.toolUseID,
-            } satisfies PermissionResult;
-          }
-
-          // Claude Code stops at these words, even in a string, and sends the ask without its reason.
-          if (
-            toolName === "PowerShell" &&
-            activePermissionMode === "bypassPermissions" &&
-            callbackOptions.matchedAskRule === undefined &&
-            callbackOptions.suppressAlwaysAllowRule === true &&
-            (safetyReason === "" ||
-              safetyReason.includes("could not fully check your permission rules")) &&
-            typeof toolInput.command === "string" &&
-            /#requires|\busing\s+(?:module|assembly)\b|\bImport-DscResource\b/i.test(
-              toolInput.command,
-            )
-          ) {
-            return {
-              behavior: "deny",
-              message:
-                "Claude Code's PowerShell safety check denied this command; the user did not reject it. The command did not run. PowerShell can load code while reading `using module`, `using assembly`, `#requires` or `Import-DscResource`, so Claude Code could not fully check the permission rules. The words may be harmless, such as text in a string. If so, reword the command without them, for example '\\x23requires' in a regex pattern, and let the same check evaluate it. Do not reword it to get around a permission rule. If the command needs one of them, continue the rest of the task without it and tell the user what you needed to run and why.",
               toolUseID: callbackOptions.toolUseID,
             } satisfies PermissionResult;
           }
@@ -19400,7 +19351,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 });
               }
               if (pending.type === "user_input") {
-                yield* Deferred.succeed(pending.response, requestInput);
+                yield* Deferred.succeed(pending.answers, requestInput.answers ?? {});
                 return;
               }
               if (requestInput.decision === undefined) {
