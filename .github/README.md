@@ -24,8 +24,6 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 - **Compact usage limits**: every account on one line, with the details a click away.
 - **Selection popup switch**: turn off the popup that appears when you select text. The Cite shortcut still works.
 - Voice input no longer turns down your microphone for other apps ([#64765](https://github.com/pingdotgg/t3code/pull/64765)).
-- Git reads on Windows start fewer extra processes ([#65050](https://github.com/pingdotgg/t3code/pull/65050)).
-- Checkpoints work on Windows when a folder holds a file named `NUL` ([#64477](https://github.com/pingdotgg/t3code/pull/64477)).
 - Claude's PowerShell commands that mention `#Requires` no longer stall Full access ([#64760](https://github.com/pingdotgg/t3code/pull/64760)).
 - The selection toolbar no longer covers the selected text ([#59782](https://github.com/pingdotgg/t3code/pull/59782)).
 
@@ -46,7 +44,6 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 **Speed**
 
 - Long threads stay fast while an agent works ([#63847](https://github.com/pingdotgg/t3code/pull/63847)).
-- New worktrees are prepared while you type. Turn on **Fast worktree checkout** in **Settings → Labs** ([#56559](https://github.com/pingdotgg/t3code/pull/56559)).
 - Threads catch up faster, with quicker small database reads ([#56504](https://github.com/pingdotgg/t3code/pull/56504)).
 
 **Small fixes**

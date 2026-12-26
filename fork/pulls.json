@@ -5,16 +5,6 @@
     "channels": ["stable", "nightly"]
   },
   {
-    "number": 65050,
-    "title": "Git reads on Windows start fewer extra processes",
-    "channels": ["stable", "nightly"]
-  },
-  {
-    "number": 64477,
-    "title": "Checkpoints work on Windows when a folder holds a file named NUL",
-    "channels": ["stable", "nightly"]
-  },
-  {
     "number": 64760,
     "title": "Claude's PowerShell commands that mention #Requires no longer stall Full access",
     "channels": ["stable", "nightly"]
@@ -47,11 +37,6 @@
   {
     "number": 63847,
     "title": "Long threads stay fast while an agent works",
-    "channels": ["nightly"]
-  },
-  {
-    "number": 56559,
-    "title": "New worktrees are prepared while you type",
     "channels": ["nightly"]
   },
   {
