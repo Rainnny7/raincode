@@ -20,6 +20,15 @@ Install the `t3` CLI first ([Command line](./install.md#command-line)), then run
 - Pairing codes are never written to logs; run `t3 pair` or `t3 up` on the host to connect a device.
 - `t3 update` asks before restarting (pass `--yes` in scripts). Pin a version with `t3 update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
 
+## Quit the desktop app while agents work
+
+The desktop app does not need this service to finish what is already running. When you quit it, or close its last window on Windows or Linux, while agents are working on this computer, it asks what to do:
+
+- **Finish in background** hides the app and shows an icon in the menu bar or system tray. When no agent is working anymore, you get a notification and the app quits. Work you start from your phone in the meantime is finished too. Choose **Open** in the icon's menu, or open T3 Code again, to bring the app back and keep it running.
+- **Stop and quit** stops the agents. Pressing the quit shortcut again does the same.
+
+Agents waiting for your approval or an answer do not keep the app running. Neither do dev servers, open terminals, watched pull requests, or agents on your other machines. On Linux, **Finish in background** needs a desktop with a system tray.
+
 ## Use the desktop app on the same computer
 
 Only one server can use a T3 home at a time. If the service is already running when you open the desktop app, choose **Turn off and open**. This turns off **Settings → Environments → Local environment** and leaves the service running.
