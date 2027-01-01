@@ -21,6 +21,10 @@ Add a second Claude instance with **Add provider** in **Settings → Providers**
 
 Send `/compact` or set **Auto-compact after** on the instance. For threads over 200k tokens use **Settings → Providers → Advanced → Compact idle threads**. Choose **Keep** at send time for full history, or **Never** to disable idle and scheduled compaction. **Settings → Labs → Background compaction** can use tokens even for unused summaries. Set `"precomputeCompactionEnabled": false` in Claude settings to skip them.
 
+## Unanswered questions
+
+Claude waits for your answer, and so do follow-ups you queued. If only messages from other threads, delegated results, or scheduled runs are queued, Claude stops waiting so they can run. The question stays open, and Claude gets your answer as a new message. A question from a delegated task always waits for its answer.
+
 ## Skills and MCP sign-in
 
 Use `$` for skills from `<CLAUDE_CONFIG_DIR>/skills`, project `.claude/skills` or plugins. The config directory wins name conflicts. Send `disable-model-invocation` skills one per message. Claude expands only the last skill you mention.
