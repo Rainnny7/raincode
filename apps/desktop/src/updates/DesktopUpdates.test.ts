@@ -938,6 +938,7 @@ describe("DesktopUpdates", () => {
           desiredRunning,
           ready: false,
           activePid: Option.none(),
+          hasBeenReady: false,
           restartAttempt: 0,
           restartScheduled: false,
         })),
