@@ -59,6 +59,12 @@ import {
   readSavedDrafts,
   UnreadableSavedDraft,
 } from "@t3tools/client-runtime/state/saved-drafts";
+import {
+  mergeSavedUserInputDrafts,
+  readSavedUserInputDrafts,
+  removeEnvironmentUserInputDrafts,
+  type UserInputDrafts,
+} from "@t3tools/client-runtime/state/thread-requests";
 import { draftModelPickMatchesThread } from "@t3tools/shared/model";
 
 import { writeFileAtomically } from "../lib/atomic-file";
@@ -637,6 +643,7 @@ const decodeModelOptionMemory = Schema.decodeUnknownOption(ModelOptionMemory);
 const PersistedDraftsSchema = Schema.Struct({
   drafts: Schema.Record(Schema.String, Schema.Unknown),
   unreadableDrafts: Schema.optional(Schema.Array(UnreadableSavedDraft)),
+  questionAnswers: Schema.optional(Schema.Unknown),
 });
 
 const PersistedComposerDraftsSchema = Schema.Struct({
@@ -703,6 +710,27 @@ export const composerDraftsAtom = Atom.make<Record<string, ComposerDraft>>({}).p
   Atom.withLabel("mobile:composer-drafts"),
 );
 
+/** Edited question answers, saved with the drafts because a question stays open across a relaunch. */
+export const userInputDraftsAtom = Atom.make<UserInputDrafts>({}).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("mobile:user-input-drafts"),
+);
+
+let userInputDraftsUnsaved = false;
+
+/** Saved with the next draft write or `saveUserInputDrafts`: a save writes every draft there is. */
+export function setUserInputDrafts(drafts: UserInputDrafts): void {
+  appAtomRegistry.set(userInputDraftsAtom, drafts);
+  userInputDraftsUnsaved = true;
+}
+
+/** Saves edited question answers before the app can be closed. */
+export async function saveUserInputDrafts(): Promise<void> {
+  if (!userInputDraftsUnsaved) return;
+  schedulePersistComposerState();
+  await flushComposerDrafts();
+}
+
 /**
  * Whether persisted drafts have merged in. Hydration starts with the app's
  * attachment upload worker; a failed load stays false until the next
@@ -728,6 +756,7 @@ interface SignedOutDrafts {
   readonly queuedMessages: ReadonlyArray<QueuedThreadMessage>;
   readonly unreadableDrafts?: ReadonlyArray<UnreadableSavedDraft>;
   readonly unreadableQueuedMessages?: ReadonlyArray<unknown>;
+  readonly userInputDrafts?: UserInputDrafts;
 }
 
 interface ComposerCloudDraftState {
@@ -950,6 +979,7 @@ function decodeSignedOutDrafts(
     queuedMessages,
     unreadableDrafts,
     unreadableQueuedMessages,
+    userInputDrafts: readSavedUserInputDrafts(saved.questionAnswers),
   };
 }
 
@@ -958,6 +988,7 @@ export function decodePersistedComposerState(value: unknown): {
   readonly unreadableDrafts: ReadonlyArray<UnreadableSavedDraft>;
   readonly stickyModelSelection: ModelSelection | null;
   readonly modelOptionMemory: ModelOptionMemory;
+  readonly userInputDrafts: UserInputDrafts;
   readonly cloudDrafts: ComposerCloudDraftState;
 } {
   const parsed = decodePersistedComposerDraftsDocument(value);
@@ -992,6 +1023,7 @@ export function decodePersistedComposerState(value: unknown): {
       decodeModelOptionMemory(parsed.modelOptionMemory),
       (): ModelOptionMemory => ({}),
     ),
+    userInputDrafts: readSavedUserInputDrafts(parsed.questionAnswers),
     cloudDrafts: {
       accountId: parsed.cloudAccountId ?? null,
       signedOut: Object.fromEntries(
@@ -1023,6 +1055,7 @@ async function loadPersistedComposerState(): Promise<
         unreadableDrafts: [],
         stickyModelSelection: null,
         modelOptionMemory: {},
+        userInputDrafts: {},
         cloudDrafts: { accountId: null, signedOut: {} },
       };
     }
@@ -1060,6 +1093,9 @@ async function writePersistedComposerState(
       ...(Object.keys(appAtomRegistry.get(modelOptionMemoryAtom)).length > 0
         ? { modelOptionMemory: appAtomRegistry.get(modelOptionMemoryAtom) }
         : {}),
+      ...(Object.keys(appAtomRegistry.get(userInputDraftsAtom)).length > 0
+        ? { questionAnswers: appAtomRegistry.get(userInputDraftsAtom) }
+        : {}),
       ...(cloudDrafts.accountId ? { cloudAccountId: cloudDrafts.accountId } : {}),
       ...(Object.keys(cloudDrafts.signedOut).length > 0
         ? {
@@ -1070,6 +1106,9 @@ async function writePersistedComposerState(
                   drafts: saved.drafts,
                   ...(saved.unreadableDrafts?.length
                     ? { unreadableDrafts: saved.unreadableDrafts }
+                    : {}),
+                  ...(Object.keys(saved.userInputDrafts ?? {}).length > 0
+                    ? { questionAnswers: saved.userInputDrafts }
                     : {}),
                   queuedMessages: [
                     ...saved.queuedMessages.map(encodeQueuedThreadMessage),
@@ -1082,9 +1121,11 @@ async function writePersistedComposerState(
         : {}),
     } as const;
     const encoded = JSON.stringify(document);
+    userInputDraftsUnsaved = false;
     operation = "write";
     await writeFileAtomically(file, encoded);
   } catch (cause) {
+    userInputDraftsUnsaved = true;
     throw new ComposerDraftPersistenceError({
       operation,
       directory: COMPOSER_DRAFTS_DIRECTORY,
@@ -1395,6 +1436,13 @@ export function ensureComposerDraftsLoaded(): void {
         ),
       });
     }
+    appAtomRegistry.set(
+      userInputDraftsAtom,
+      mergeSavedUserInputDrafts(
+        persisted.userInputDrafts,
+        appAtomRegistry.get(userInputDraftsAtom),
+      ),
+    );
     appAtomRegistry.set(composerDraftsLoadedAtom, true);
   });
   loadPromise = loading;
@@ -1467,6 +1515,12 @@ export async function archiveCloudComposerDrafts(
     if (environmentIds.has(message.environmentId)) savedMessages.set(message.messageId, message);
   }
   unreadableDrafts = unreadableDrafts.filter((entry) => !archivedUnreadable.includes(entry));
+  const answers = appAtomRegistry.get(userInputDraftsAtom);
+  const remainingAnswers = [...environmentIds].reduce(removeEnvironmentUserInputDrafts, answers);
+  const archivedAnswers = Object.fromEntries(
+    Object.entries(answers).filter(([key]) => !Object.hasOwn(remainingAnswers, key)),
+  );
+  appAtomRegistry.set(userInputDraftsAtom, remainingAnswers);
   appAtomRegistry.set(composerDraftsAtom, remaining);
   appAtomRegistry.set(composerCloudDraftsAtom, {
     // Retain the owner through removal so cold-start cleanup can retry before another account activates.
@@ -1481,6 +1535,7 @@ export async function archiveCloudComposerDrafts(
           ...(cloud.signedOut[owner]?.unreadableDrafts ?? []),
           ...archivedUnreadable,
         ],
+        userInputDrafts: { ...cloud.signedOut[owner]?.userInputDrafts, ...archivedAnswers },
       },
     },
   });
@@ -1602,6 +1657,13 @@ export async function restoreCloudComposerDrafts(accountId: string): Promise<voi
       }
       return restored;
     });
+    appAtomRegistry.set(
+      userInputDraftsAtom,
+      mergeSavedUserInputDrafts(
+        saved.userInputDrafts ?? {},
+        appAtomRegistry.get(userInputDraftsAtom),
+      ),
+    );
   }
   const signedOut = { ...cloud.signedOut };
   delete signedOut[accountId];
@@ -2514,6 +2576,10 @@ export async function clearComposerDraftsEnvironment(environmentId: EnvironmentI
     persistTimer = null;
   }
   appAtomRegistry.set(composerDraftsAtom, next);
+  appAtomRegistry.set(
+    userInputDraftsAtom,
+    removeEnvironmentUserInputDrafts(appAtomRegistry.get(userInputDraftsAtom), environmentId),
+  );
   await persistenceQueue.run(() =>
     writePersistedComposerState(next, appAtomRegistry.get(stickyComposerModelSelectionAtom)),
   );
