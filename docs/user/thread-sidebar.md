@@ -25,6 +25,12 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 - Pin or drag threads to reorder them. On web and desktop, hover a thread, group heading or project heading and click the pin button, or middle-click it, to pin or unpin. On mobile use **Arrange threads**. **Settings → General → Working section** moves busy threads out of Active until they finish or need you. **Boring sidebar (group by project)** disables this and manual thread ordering.
 - Enable **Settings → Labs → Thread groups** on each machine. From the thread menu choose **Add to group**, **Move to group** or **Remove from group** (long-press → **More** on mobile). Use the group menu to start a thread, edit or ungroup. Reopen a settled member to find a fully settled group. Joining an entirely snoozed group can snooze the new member too.
 
+## Work in several threads at once
+
+- Choose **Split view** in the thread header, or **Open in split view** in a sidebar thread's menu, to work in up to four threads side by side. In a tall window you can stack two instead. Available on web, desktop and tablets.
+- On web and desktop you can also drag a thread onto the conversation. Drop it in the bottom third to stack it, or on the composer to attach it as context.
+- Panes that no longer fit hide until there is room. Closing a pane leaves its thread running.
+
 ## Settle, snooze, and archive
 
 Use the thread menu. On web and desktop, `mod+z` undoes a change while the notice is visible.
