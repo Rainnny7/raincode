@@ -11,12 +11,18 @@ export const ALERT_SOUND_SEARCH_ITEMS = [
     id: "completion-sound",
     title: msg("Completion sound"),
     to: "/settings/general",
-    searchTerms: [msg("notification alert sound preset custom audio file mute finished")],
+    searchTerms: [
+      msg("Notifications"),
+      msg("notification alert sound preset custom audio file mute finished"),
+    ],
   },
   {
     id: "input-sound",
     title: msg("Input needed sound"),
     to: "/settings/general",
-    searchTerms: [msg("notification alert sound preset custom audio file mute approval")],
+    searchTerms: [
+      msg("Notifications"),
+      msg("notification alert sound preset custom audio file mute approval"),
+    ],
   },
 ] as const;

@@ -8,16 +8,17 @@ import { readCustomSound } from "./customSound";
 import { readAlertSoundSelection, subscribeAlertSoundSelections } from "./selection";
 import { ALERT_SOUND_PRESETS, type AlertKind } from "./sounds";
 
-type LoadUrl = (context: AudioContext, url: string) => Promise<AudioBuffer>;
+type LoadUrl = (url: string) => Promise<AudioBuffer>;
 
 const customBuffers = new Map<AlertKind, { id: string; buffer: Promise<AudioBuffer> }>();
 
-function loadCustomBuffer(context: AudioContext, kind: AlertKind, id: string) {
+function loadCustomBuffer(kind: AlertKind, id: string) {
   let entry = customBuffers.get(kind);
   if (entry?.id !== id) {
     const buffer = readCustomSound(kind).then((data) => {
       if (!data) throw new Error("The custom alert sound is missing.");
-      return context.decodeAudioData(data);
+      // Decoding in a live context would start desktop's audio process before the first alert.
+      return new OfflineAudioContext(1, 1, 48_000).decodeAudioData(data);
     });
     entry = { id, buffer };
     customBuffers.set(kind, entry);
@@ -29,7 +30,6 @@ function loadCustomBuffer(context: AudioContext, kind: AlertKind, id: string) {
 }
 
 async function loadSelected(
-  context: AudioContext,
   kind: AlertKind,
   defaultUrl: string,
   loadUrl: LoadUrl,
@@ -39,36 +39,31 @@ async function loadSelected(
   if (sound !== "default") {
     try {
       if (sound !== "custom") {
-        return { buffer: await loadUrl(context, ALERT_SOUND_PRESETS[sound].url), fellBack: false };
+        return { buffer: await loadUrl(ALERT_SOUND_PRESETS[sound].url), fellBack: false };
       }
       if (custom) {
-        return { buffer: await loadCustomBuffer(context, kind, custom.id), fellBack: false };
+        return { buffer: await loadCustomBuffer(kind, custom.id), fellBack: false };
       }
     } catch {
       // Fall through to the default sound.
     }
   }
-  return { buffer: await loadUrl(context, defaultUrl), fellBack: sound !== "default" };
+  return { buffer: await loadUrl(defaultUrl), fellBack: sound !== "default" };
 }
 
 /** The decoded sound an alert should play now, or null when its sound is None. */
 export async function loadAlertBuffer(
-  context: AudioContext,
   kind: AlertKind,
   defaultUrl: string,
   loadUrl: LoadUrl,
 ): Promise<AudioBuffer | null> {
-  return (await loadSelected(context, kind, defaultUrl, loadUrl))?.buffer ?? null;
+  return (await loadSelected(kind, defaultUrl, loadUrl))?.buffer ?? null;
 }
 
 /** Decodes both alerts ahead of time, and again whenever a choice changes. Call once. */
-export function preloadAlertSounds(
-  context: AudioContext,
-  defaultUrls: Record<AlertKind, string>,
-  loadUrl: LoadUrl,
-) {
+export function preloadAlertSounds(defaultUrls: Record<AlertKind, string>, loadUrl: LoadUrl) {
   const preload = (kind: AlertKind) => {
-    void loadAlertBuffer(context, kind, defaultUrls[kind], loadUrl).catch(() => undefined);
+    void loadAlertBuffer(kind, defaultUrls[kind], loadUrl).catch(() => undefined);
   };
   preload("completion");
   preload("input");
@@ -101,9 +96,9 @@ export async function previewAlertSound(
   // Resume before the first await, while the click still counts as a gesture.
   void context.resume().catch(() => undefined);
   try {
-    const selected = await loadSelected(context, kind, defaultUrl, async (target, url) => {
+    const selected = await loadSelected(kind, defaultUrl, async (url) => {
       const response = await fetch(url);
-      return target.decodeAudioData(await response.arrayBuffer());
+      return context.decodeAudioData(await response.arrayBuffer());
     });
     if (!selected || request !== previewRequest) return "played";
     previewSource = context.createBufferSource();

@@ -11,6 +11,9 @@ export const SELECTION_POPUP_SEARCH_ITEMS = [
     id: "selection-popup",
     title: msg("Text selection popup"),
     to: "/settings/chat",
-    searchTerms: [msg("highlight select floating toolbar cite quote side chat read aloud")],
+    searchTerms: [
+      msg("Activity"),
+      msg("highlight select floating toolbar cite quote side chat read aloud"),
+    ],
   },
 ] as const;

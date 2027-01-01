@@ -11,6 +11,6 @@ export const THEME_GALLERY_SEARCH_ITEMS = [
     id: "theme-gallery",
     title: msg("Theme gallery"),
     to: "/settings/appearance",
-    searchTerms: [msg("browse community themes install download t3themes")],
+    searchTerms: [msg("Colors & themes"), msg("browse community themes install download t3themes")],
   },
 ] as const;
