@@ -38,18 +38,14 @@ Changes that come from a T3 Code pull request link to it. Most need code that on
 **Agents**
 
 - An unanswered Claude question no longer blocks queued messages ([#64710](https://github.com/pingdotgg/t3code/pull/64710)).
-- A parent agent hears when its delegated task waits for an approval ([#65061](https://github.com/pingdotgg/t3code/pull/65061)).
-- Every subagent request alerts you, not only the first ([#64717](https://github.com/pingdotgg/t3code/pull/64717)).
 
 **Speed**
 
-- Long threads stay fast while an agent works ([#63847](https://github.com/pingdotgg/t3code/pull/63847)).
-- Threads catch up faster, with quicker small database reads ([#56504](https://github.com/pingdotgg/t3code/pull/56504)).
+- Small database reads no longer wait behind startup work ([#56504](https://github.com/pingdotgg/t3code/pull/56504)).
 
 **Small fixes**
 
 - Answers you typed to an agent's question survive a reload ([#63905](https://github.com/pingdotgg/t3code/pull/63905)).
-- Windows thread notifications go away by themselves and respect Do Not Disturb ([#64944](https://github.com/pingdotgg/t3code/pull/64944)).
 
 ## Branches
 
