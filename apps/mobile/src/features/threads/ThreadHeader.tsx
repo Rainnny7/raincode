@@ -49,6 +49,7 @@ export function ThreadHeader(props: {
   readonly subtitleAccent?: boolean;
   readonly gitControls: ThreadGitControlsProps;
   readonly activityMenu?: AppBarMenu | null;
+  readonly splitMenu?: AppBarMenu;
   readonly onReturnToThread?: () => void;
   readonly draft?: boolean;
   readonly hasThreadCwd: boolean;
@@ -179,6 +180,7 @@ export function ThreadHeader(props: {
       ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
       : (gitMenu ?? props.activityMenu);
   const menus = [
+    props.splitMenu,
     threadMenu,
     terminalMenu && serversMenu
       ? { ...terminalMenu, items: [...terminalMenu.items, serversMenu] }
