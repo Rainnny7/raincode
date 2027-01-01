@@ -2,31 +2,21 @@
   {
     "number": 64765,
     "title": "Voice input no longer turns down your microphone for other apps",
-    "channels": ["stable", "nightly"]
+    "channels": ["stable"]
   },
   {
     "number": 64760,
     "title": "Claude's PowerShell commands that mention #Requires no longer stall Full access",
-    "channels": ["stable", "nightly"]
+    "channels": ["stable"]
   },
   {
     "number": 59782,
     "title": "The selection toolbar no longer covers the selected text",
-    "channels": ["stable", "nightly"]
-  },
-  {
-    "number": 65061,
-    "title": "A parent agent hears when its delegated task waits for an approval",
-    "channels": ["nightly"]
+    "channels": ["stable"]
   },
   {
     "number": 64710,
     "title": "An unanswered Claude question no longer blocks queued messages",
-    "channels": ["nightly"]
-  },
-  {
-    "number": 64717,
-    "title": "Every subagent request alerts you, not only the first",
     "channels": ["nightly"]
   },
   {
@@ -35,23 +25,13 @@
     "channels": ["nightly"]
   },
   {
-    "number": 63847,
-    "title": "Long threads stay fast while an agent works",
-    "channels": ["nightly"]
-  },
-  {
     "number": 56504,
-    "title": "Threads catch up faster, with quicker small database reads",
+    "title": "Small database reads no longer wait behind startup work",
     "channels": ["nightly"]
   },
   {
     "number": 65037,
     "title": "Split view: read and reply to up to four threads side by side",
-    "channels": ["nightly"]
-  },
-  {
-    "number": 64944,
-    "title": "Windows thread notifications go away by themselves and respect Do Not Disturb",
     "channels": ["nightly"]
   },
   {
