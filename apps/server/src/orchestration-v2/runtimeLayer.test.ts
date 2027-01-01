@@ -2353,7 +2353,13 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
             updatedAt: now,
             requestId,
             questions: [
-              { id: "color", header: "Color", question: "Which color?", options: colorOptions },
+              {
+                id: "color",
+                header: "Color",
+                question: "Which color?",
+                options: colorOptions,
+                supportsNote: true,
+              },
               {
                 id: "sizes",
                 header: "Sizes",
@@ -2367,6 +2373,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
                 question: "Anything else?",
                 options: [],
                 required: false,
+                supportsNote: true,
               },
             ],
           },
@@ -2447,10 +2454,13 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
 
       const beforeInvalid = yield* orchestrator.getThreadProjection(threadId);
       const beforeSequence = yield* eventSink.latestSequence();
-      for (const [index, answers] of [
-        { color: " ", sizes: ["Small"] },
-        { color: "Blue", sizes: ["Small", " "] },
-        { color: "Blue", sizes: ["Small"], extra: " " },
+      const answers = { color: "Blue", sizes: ["Small"] };
+      for (const [index, response] of [
+        { answers: { ...answers, color: " " } },
+        { answers: { ...answers, sizes: ["Small", " "] } },
+        { answers: { ...answers, extra: " " } },
+        { answers, notesByQuestionId: { sizes: "Unsupported" } },
+        { answers, notesByQuestionId: { note: "Unanswered" } },
       ].entries()) {
         const commandId = CommandId.make(`runtime-async-question-invalid:${index}`);
         const invalid = yield* orchestrator
@@ -2459,10 +2469,10 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
             commandId,
             threadId,
             requestId,
-            answers,
+            ...response,
           })
           .pipe(Effect.result);
-        assert.equal(invalid._tag, "Failure", JSON.stringify(answers));
+        assert.equal(invalid._tag, "Failure", JSON.stringify(response));
         assert.deepEqual(yield* orchestrator.getThreadProjection(threadId), beforeInvalid);
         assert.equal(yield* eventSink.latestSequence(), beforeSequence);
         assert.deepEqual(yield* outbox.listByCommandId(commandId), []);
@@ -2474,6 +2484,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         threadId,
         requestId,
         answers: { color: "  Blue  ", sizes: [], note: "" },
+        notesByQuestionId: { color: "Navy" },
       };
       const accepted = yield* orchestrator.dispatch(command);
       const repeated = yield* orchestrator.dispatch(command);
@@ -2489,6 +2500,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         assert.deepEqual(answeredItem.questionAnswer, {
           requestId,
           answers: command.answers,
+          notesByQuestionId: command.notesByQuestionId,
           attachmentsByQuestionId: {},
           questionTextById: {
             color: "Which color?",
@@ -2498,7 +2510,10 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         });
       }
       assert.equal(answered.messages.length, 1);
-      assert.equal(answered.messages[0]?.text, "Which color?\nBlue\n\nWhich sizes?\nNone selected");
+      assert.equal(
+        answered.messages[0]?.text,
+        "Which color?\nBlue\nNote: Navy\n\nWhich sizes?\nNone selected",
+      );
       assert.equal(answered.messages[0]?.role, "user");
       assert.equal(answered.runs.length, 1);
       assert.deepEqual(
