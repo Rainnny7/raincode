@@ -173,7 +173,7 @@ const T3_PROMPT_START = /^<(?:user_request|t3_code(?:_orchestration)?_instructio
 // Instructions-first: Cursor's envelope, and ACP conversations from before the request went first.
 const T3_PROMPT_INSTRUCTIONS_ENVELOPE =
   /^<t3_code(?:_orchestration)?_instructions>[\s\S]*?<\/t3_code(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/d;
-const T3_RUNTIME_START = "<runtime_info>In case you're asked: you are running in T3 Code";
+const T3_RUNTIME_START = "<runtime_info>In case you're asked: you are running in Rain Code";
 const FEEDBACK_LINES = Object.values(AGENT_FEEDBACK_INSTRUCTIONS).filter((line) => line !== "");
 
 /** Skips an optional `open...close` section; indexOf keeps the scan linear. */
